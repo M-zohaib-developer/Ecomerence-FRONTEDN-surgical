@@ -54,7 +54,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tables, chairs, boards…"
+              placeholder="Search scissors, forceps, retractors…"
               className="w-full bg-transparent py-4.5 py-4 text-base text-walnut placeholder:text-charcoal/35 focus:outline-none"
               aria-label="Search products"
             />
@@ -68,7 +68,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
               <div className="px-4 py-5">
                 <p className="eyebrow text-copper">Popular right now</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {['Dining table', 'Oak', 'Chair', 'Board', 'Vase'].map((term) => (
+                  {['Scissors', 'Forceps', 'Retractor', 'Scalpel', 'Needle Holder'].map((term) => (
                     <button
                       key={term}
                       onClick={() => setQuery(term)}
@@ -81,7 +81,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
               </div>
             ) : results.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-charcoal/55">
-                Nothing matches “{query}”. Try “oak”, “table” or “board”.
+                Nothing matches “{query}”. Try “scissors”, “forceps” or “scalpel”.
               </p>
             ) : (
               <ul>

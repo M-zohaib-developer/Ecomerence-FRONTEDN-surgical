@@ -1,4 +1,4 @@
-const KEY = 'pingint3-device-id';
+const KEY = 'surgipro-device-id';
 
 export function getDeviceId(): string {
   let id = localStorage.getItem(KEY);

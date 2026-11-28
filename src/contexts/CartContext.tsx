@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 import type { CartLine, Product } from '@/lib/types';
 
 interface CartContextValue {
@@ -19,12 +19,36 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-async function ensureCart(): Promise<string> {
-  const { data: existing } = await supabase.from('carts').select('id').maybeSingle();
-  if (existing) return existing.id;
-  const { data: created, error } = await supabase.from('carts').insert({}).select('id').single();
-  if (error) throw error;
-  return created.id;
+function mapLines(data: any[]): CartLine[] {
+  return data
+    .filter((d) => d.product)
+    .map((d) => ({
+      id: d.id,
+      quantity: d.quantity,
+      variant: d.variant,
+      product: {
+        id: d.product.id,
+        slug: d.product.slug,
+        name: d.product.name,
+        category: d.product.category ?? '',
+        collection: d.product.collection ?? null,
+        price: Number(d.product.price),
+        compare_at_price: d.product.compareAtPrice ? Number(d.product.compareAtPrice) : null,
+        short_description: d.product.shortDescription ?? '',
+        description: d.product.description ?? '',
+        material: d.product.material ?? '',
+        dimensions: d.product.dimensions ?? '',
+        finish: d.product.finish ?? '',
+        care: d.product.care ?? '',
+        images: d.product.images ?? [],
+        badge: d.product.badge,
+        rating: Number(d.product.rating),
+        review_count: d.product.reviewCount ?? 0,
+        featured: d.product.featured,
+        stock: d.product.stock,
+        sort_order: d.product.sortOrder,
+      },
+    }));
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -34,63 +58,60 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('cart_items')
-      .select('id, quantity, variant, product:products(*)')
-      .order('created_at');
-    if (!error && data) {
-      setLines(
-        data
-          .filter((d) => d.product)
-          .map((d) => ({ id: d.id, quantity: d.quantity, variant: d.variant, product: d.product as unknown as Product }))
-      );
-    }
+    try {
+      const data = await api.get<any[]>('/cart');
+      setLines(mapLines(data));
+    } catch {}
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    ensureCart()
-      .then(load)
-      .catch(() => setLoading(false));
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const addToCart = useCallback(
     async (product: Product, variant: string | null = null, qty = 1) => {
-      const cartId = await ensureCart();
-      const { data: existing } = await supabase
-        .from('cart_items')
-        .select('id, quantity')
-        .eq('product_id', product.id)
-        .eq('variant', variant ?? '')
-        .maybeSingle();
-      if (existing) {
-        await supabase.from('cart_items').update({ quantity: existing.quantity + qty }).eq('id', existing.id);
-      } else {
-        await supabase.from('cart_items').insert({ cart_id: cartId, product_id: product.id, quantity: qty, variant });
-      }
-      await load();
-      setIsOpen(true);
-    },
-    [load]
-  );
-
-  const updateQuantity = useCallback(
-    async (lineId: string, qty: number) => {
-      if (qty < 1) return removeLine(lineId);
-      setLines((prev) => prev.map((l) => (l.id === lineId ? { ...l, quantity: qty } : l)));
-      await supabase.from('cart_items').update({ quantity: qty }).eq('id', lineId);
+      try {
+        const data = await api.post<any[]>('/cart', {
+          productId: product.id,
+          variant,
+          quantity: qty,
+        });
+        setLines(mapLines(data));
+        setIsOpen(true);
+      } catch {}
     },
     []
   );
 
   const removeLine = useCallback(async (lineId: string) => {
     setLines((prev) => prev.filter((l) => l.id !== lineId));
-    await supabase.from('cart_items').delete().eq('id', lineId);
+    try {
+      const data = await api.delete<any[]>(`/cart/${lineId}`);
+      setLines(mapLines(data));
+    } catch {}
   }, []);
+
+  const updateQuantity = useCallback(
+    async (lineId: string, qty: number) => {
+      if (qty < 1) {
+        setLines((prev) => prev.filter((l) => l.id !== lineId));
+        try {
+          const data = await api.delete<any[]>(`/cart/${lineId}`);
+          setLines(mapLines(data));
+        } catch {}
+        return;
+      }
+      setLines((prev) => prev.map((l) => (l.id === lineId ? { ...l, quantity: qty } : l)));
+      try {
+        const data = await api.put<any[]>(`/cart/${lineId}`, { quantity: qty });
+        setLines(mapLines(data));
+      } catch {}
+    },
+    []
+  );
 
   const clearCart = useCallback(async () => {
     setLines([]);
-    await supabase.from('cart_items').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    try { await api.delete('/cart'); } catch {}
   }, []);
 
   const value = useMemo<CartContextValue>(

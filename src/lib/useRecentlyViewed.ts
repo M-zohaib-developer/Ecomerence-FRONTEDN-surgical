@@ -5,7 +5,7 @@ export function useRecentlyViewed(): string[] {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem('pingint3-recent');
+      const raw = localStorage.getItem('surgipro-recent');
       if (raw) setIds(JSON.parse(raw));
     } catch {
       /* ignore */
@@ -15,7 +15,7 @@ export function useRecentlyViewed(): string[] {
   const push = useCallback((id: string) => {
     setIds((prev) => {
       const next = [id, ...prev.filter((p) => p !== id)].slice(0, 8);
-      localStorage.setItem('pingint3-recent', JSON.stringify(next));
+      localStorage.setItem('surgipro-recent', JSON.stringify(next));
       return next;
     });
   }, []);
@@ -25,10 +25,10 @@ export function useRecentlyViewed(): string[] {
 
 export function recordRecentlyViewed(id: string) {
   try {
-    const raw = localStorage.getItem('pingint3-recent');
+    const raw = localStorage.getItem('surgipro-recent');
     const prev: string[] = raw ? JSON.parse(raw) : [];
     const next = [id, ...prev.filter((p) => p !== id)].slice(0, 8);
-    localStorage.setItem('pingint3-recent', JSON.stringify(next));
+    localStorage.setItem('surgipro-recent', JSON.stringify(next));
   } catch {
     /* ignore */
   }

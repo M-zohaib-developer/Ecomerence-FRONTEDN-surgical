@@ -1,34 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Loader } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
-import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import Reveal from '@/components/Reveal';
+import { gsap } from '@/lib/gsap';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 interface FormState {
-  email: string;
-  fullName: string;
-  address: string;
-  city: string;
-  postalCode: string;
-  country: string;
-  phone: string;
+  email: string; fullName: string; address: string;
+  city: string; postalCode: string; country: string; phone: string;
 }
-
-const INITIAL: FormState = { email: '', fullName: '', address: '', city: '', postalCode: '', country: 'Germany', phone: '' };
+const INITIAL: FormState = {
+  email: '', fullName: '', address: '', city: '', postalCode: '', country: 'Germany', phone: '',
+};
 
 export default function Checkout() {
   const { lines, subtotal, clearCart } = useCart();
-  const navigate = useNavigate();
-  const [form, setForm] = useState<FormState>(INITIAL);
+  const navigate    = useNavigate();
+  const reduced     = useReducedMotion();
+  const pageRef     = useRef<HTMLElement>(null);
+
+  const [form, setForm]           = useState<FormState>(INITIAL);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [orderId, setOrderId] = useState<string | null>(null);
+  const [error, setError]         = useState<string | null>(null);
+  const [orderId, setOrderId]     = useState<string | null>(null);
 
   const shipping = subtotal >= 150 || subtotal === 0 ? 0 : 12;
-  const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: keyof FormState) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  /* Page entrance */
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page || reduced) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        page.querySelectorAll('.page-line'),
+        { opacity: 0, y: 28 },
+        { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out' }
+      );
+      gsap.fromTo(
+        page.querySelectorAll('fieldset'),
+        { opacity: 0, y: 24 },
+        { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out', delay: 0.2 }
+      );
+    }, page);
+    return () => ctx.revert();
+  }, [reduced]);
 
   const validate = (): string | null => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return 'Please enter a valid email address.';
@@ -42,42 +65,19 @@ export default function Checkout() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = validate();
-    if (problem) {
-      setError(problem);
-      return;
-    }
+    if (problem) { setError(problem); return; }
     setError(null);
     setSubmitting(true);
     try {
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          email: form.email,
-          full_name: form.fullName,
-          address: form.address,
-          city: form.city,
-          postal_code: form.postalCode,
-          country: form.country,
-          phone: form.phone || null,
-          subtotal,
-          shipping,
-          total: subtotal + shipping,
-        })
-        .select('id')
-        .single();
-      if (orderError) throw orderError;
-
-      const { error: itemsError } = await supabase.from('order_items').insert(
-        lines.map((l) => ({
-          order_id: order.id,
-          product_id: l.product.id,
-          product_name: l.product.name,
-          unit_price: l.product.price,
-          quantity: l.quantity,
-          variant: l.variant,
-        }))
-      );
-      if (itemsError) throw itemsError;
+      const order = await api.post<{ id: string }>('/orders', {
+        email: form.email, fullName: form.fullName, address: form.address,
+        city: form.city, postalCode: form.postalCode, country: form.country,
+        phone: form.phone || null,
+        items: lines.map((l) => ({
+          productId: l.product.id, productName: l.product.name,
+          unitPrice: l.product.price, quantity: l.quantity, variant: l.variant,
+        })),
+      });
 
       await clearCart();
       setOrderId(order.id);
@@ -91,18 +91,32 @@ export default function Checkout() {
   if (orderId) {
     return (
       <section className="container-editorial flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
-        <span className="grid h-20 w-20 place-items-center rounded-full bg-forest anim-scale-in">
+        <motion.span
+          initial={reduced ? false : { scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+          className="grid h-20 w-20 place-items-center rounded-full bg-forest"
+        >
           <CheckCircle2 className="h-10 w-10 text-ivory" />
-        </span>
-        <h1 className="mt-6 font-display text-4xl font-medium text-walnut">Thank you.</h1>
-        <p className="mt-3 max-w-sm text-charcoal/60">
-          Your order <span className="font-medium text-walnut">#{orderId.slice(0, 8).toUpperCase()}</span> is confirmed.
-          Our makers have been notified — you'll receive a shipping note by email.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/orders" className="btn-primary">View Order History</Link>
-          <Link to="/shop" className="btn-outline">Continue Shopping</Link>
-        </div>
+        </motion.span>
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2, ease: EASE_OUT }}
+        >
+          <h1 className="mt-6 font-display text-4xl font-medium text-walnut">Thank you.</h1>
+          <p className="mt-3 max-w-sm text-charcoal/60">
+            Your order{' '}
+            <span className="font-medium text-walnut">
+              #{orderId.slice(0, 8).toUpperCase()}
+            </span>{' '}
+            is confirmed. Our makers have been notified — you'll receive a shipping note by email.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link to="/orders" className="btn-primary">View Order History</Link>
+            <Link to="/shop" className="btn-outline">Continue Shopping</Link>
+          </div>
+        </motion.div>
       </section>
     );
   }
@@ -118,14 +132,15 @@ export default function Checkout() {
   }
 
   return (
-    <section className="container-editorial py-14 lg:py-20">
-      <Reveal>
-        <p className="eyebrow text-copper">Almost There</p>
-        <h1 className="mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">Checkout</h1>
-      </Reveal>
+    <section ref={pageRef} className="container-editorial py-14 lg:py-20">
+      <p className="page-line eyebrow text-copper">Almost There</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+        Checkout
+      </h1>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
         <form onSubmit={submit} noValidate className="space-y-6">
+
           <fieldset className="card-surface space-y-4 p-7">
             <legend className="eyebrow px-1 text-copper">Contact</legend>
             <div>
@@ -160,7 +175,7 @@ export default function Checkout() {
               <div>
                 <label htmlFor="co-country" className="mb-1.5 block text-sm text-charcoal/70">Country</label>
                 <select id="co-country" className="input-field" value={form.country} onChange={set('country')}>
-                  {['Germany', 'Austria', 'Switzerland', 'Netherlands', 'Denmark', 'Sweden', 'France', 'Ireland'].map((c) => (
+                  {['Germany','Austria','Switzerland','Netherlands','Denmark','Sweden','France','Ireland'].map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -170,18 +185,35 @@ export default function Checkout() {
 
           <fieldset className="card-surface p-7">
             <legend className="eyebrow px-1 text-copper">Payment</legend>
-            <p className="mt-2 text-sm text-charcoal/60">This storefront is a design preview — payment is collected on delivery or by invoice.</p>
+            <p className="mt-2 text-sm text-charcoal/60">
+              This storefront is a design preview — payment is collected on delivery or by invoice.
+            </p>
           </fieldset>
 
-          {error && (
-            <p role="alert" className="rounded-xl border border-copper/40 bg-copper/10 px-4 py-3 text-sm text-copper-dark">{error}</p>
-          )}
+          <AnimatePresence>
+            {error && (
+              <motion.p
+                role="alert"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
+                className="rounded-xl border border-copper/40 bg-copper/10 px-4 py-3 text-sm text-copper-dark"
+              >
+                {error}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <button type="submit" disabled={submitting} className="btn-primary w-full sm:w-auto">
-            {submitting ? <Loader className="h-4 w-4 animate-spin" /> : `Place Order — ${formatPrice(subtotal + shipping)}`}
+            {submitting
+              ? <Loader className="h-4 w-4 animate-spin" />
+              : `Place Order — ${formatPrice(subtotal + shipping)}`
+            }
           </button>
         </form>
 
+        {/* Order summary */}
         <aside className="h-fit rounded-xl2 border border-walnut/10 bg-white p-7 shadow-soft lg:sticky lg:top-28">
           <h2 className="font-display text-2xl text-walnut">Your Order</h2>
           <ul className="mt-5 space-y-4">
@@ -193,9 +225,18 @@ export default function Checkout() {
             ))}
           </ul>
           <dl className="mt-5 space-y-3 border-t border-walnut/10 pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-charcoal/60">Subtotal</dt><dd className="font-medium">{formatPrice(subtotal)}</dd></div>
-            <div className="flex justify-between"><dt className="text-charcoal/60">Shipping</dt><dd className="font-medium">{shipping === 0 ? 'Free' : formatPrice(shipping)}</dd></div>
-            <div className="flex justify-between border-t border-walnut/10 pt-3 text-base"><dt className="font-medium">Total</dt><dd className="font-display text-xl text-walnut">{formatPrice(subtotal + shipping)}</dd></div>
+            <div className="flex justify-between">
+              <dt className="text-charcoal/60">Subtotal</dt>
+              <dd className="font-medium">{formatPrice(subtotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-charcoal/60">Shipping</dt>
+              <dd className="font-medium">{shipping === 0 ? 'Free' : formatPrice(shipping)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-walnut/10 pt-3 text-base">
+              <dt className="font-medium">Total</dt>
+              <dd className="font-display text-xl text-walnut">{formatPrice(subtotal + shipping)}</dd>
+            </div>
           </dl>
         </aside>
       </div>

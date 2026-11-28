@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 
 interface WishlistContextValue {
   productIds: Set<string>;
@@ -14,12 +14,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const [productIds, setProductIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    supabase
-      .from('wishlist_items')
-      .select('product_id')
-      .then(({ data }) => {
-        if (data) setProductIds(new Set(data.map((d) => d.product_id)));
-      });
+    api.get<string[]>('/wishlist')
+      .then((ids) => setProductIds(new Set(ids)))
+      .catch(() => {});
   }, []);
 
   const toggle = useCallback(
@@ -28,12 +25,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       const next = new Set(productIds);
       if (has) {
         next.delete(id);
-        await supabase.from('wishlist_items').delete().eq('product_id', id);
+        setProductIds(next);
+        try { await api.delete(`/wishlist/${id}`); } catch {}
       } else {
         next.add(id);
-        await supabase.from('wishlist_items').insert({ product_id: id });
+        setProductIds(next);
+        try { await api.post('/wishlist', { productId: id }); } catch {}
       }
-      setProductIds(next);
     },
     [productIds]
   );

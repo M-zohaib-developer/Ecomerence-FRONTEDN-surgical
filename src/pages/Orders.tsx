@@ -1,74 +1,148 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Package } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import Reveal from '@/components/Reveal';
-import type { OrderSummary } from '@/lib/types';
+import { gsap } from '@/lib/gsap';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAuth } from '@/contexts/AuthContext';
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
+
+interface OrderItem {
+  id: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+  variant: string | null;
+}
+
+interface OrderRow {
+  id: string;
+  email: string;
+  fullName: string;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  status: string;
+  createdAt: string;
+  items?: OrderItem[];
+}
 
 export default function Orders() {
-  const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [orders, setOrders]   = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError]     = useState(false);
+  const pageRef               = useRef<HTMLElement>(null);
+  const reduced               = useReducedMotion();
+  const { user }              = useAuth();
 
   useEffect(() => {
-    supabase
-      .from('orders')
-      .select('*, items:order_items(id, product_name, unit_price, quantity, variant)')
-      .order('created_at', { ascending: false })
-      .then(({ data, error: err }) => {
-        if (err || !data) setError(true);
-        else setOrders(data as OrderSummary[]);
-        setLoading(false);
-      });
-  }, []);
+    if (!user) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+    api.get<OrderRow[]>('/orders')
+      .then(setOrders)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, [user]);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page || reduced) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        page.querySelectorAll('.page-line'),
+        { opacity: 0, y: 28 },
+        { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out' }
+      );
+    }, page);
+    return () => ctx.revert();
+  }, [reduced]);
 
   return (
-    <section className="container-editorial py-14 lg:py-20">
-      <Reveal>
-        <p className="eyebrow text-copper">Your Orders</p>
-        <h1 className="mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">Order History</h1>
-      </Reveal>
+    <section ref={pageRef} className="container-editorial py-14 lg:py-20">
+      <p className="page-line eyebrow text-copper">Your Orders</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+        Order History
+      </h1>
 
       {loading ? (
         <div className="mt-10 space-y-4">
-          {Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl2 bg-cream" />)}
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl2 bg-cream" />
+          ))}
         </div>
       ) : error ? (
-        <p className="mt-10 text-sm text-copper-dark">We couldn't load your orders. Please refresh.</p>
+        <p className="mt-10 text-sm text-copper-dark">
+          We couldn't load your orders. Please refresh.
+        </p>
       ) : orders.length === 0 ? (
-        <div className="mt-12 flex flex-col items-center text-center anim-fade-up">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: EASE_OUT }}
+          className="mt-12 flex flex-col items-center text-center"
+        >
           <div className="grid h-28 w-28 place-items-center rounded-full bg-cream">
             <Package className="h-12 w-12 text-walnut/30" strokeWidth={1.1} />
           </div>
           <p className="mt-6 font-display text-2xl text-walnut">No orders yet</p>
-          <p className="mt-2 max-w-xs text-sm text-charcoal/55">Orders placed on this device will appear here.</p>
+          <p className="mt-2 max-w-xs text-sm text-charcoal/55">
+            Orders placed on this device will appear here.
+          </p>
           <Link to="/shop" className="btn-primary mt-6">Start Shopping</Link>
-        </div>
+        </motion.div>
       ) : (
-        <ul className="mt-10 max-w-3xl space-y-5">
-          {orders.map((o) => (
-            <li key={o.id} className="card-surface overflow-hidden anim-fade-up">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-walnut/10 bg-cream/50 px-6 py-4 text-sm">
-                <span className="font-medium text-walnut">#{o.id.slice(0, 8).toUpperCase()}</span>
-                <span className="text-charcoal/55">{new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                <span className="rounded-full bg-forest px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-ivory">{o.status}</span>
-              </div>
-              <div className="space-y-2 px-6 py-4 text-sm">
-                {(o.items ?? []).map((item) => (
-                  <p key={item.id} className="flex justify-between gap-3 text-charcoal/70">
-                    <span>{item.quantity} × {item.product_name}{item.variant ? ` — ${item.variant}` : ''}</span>
-                    <span>{formatPrice(item.unit_price * item.quantity)}</span>
+        <AnimatePresence>
+          <ul className="mt-10 max-w-3xl space-y-5">
+            {orders.map((o, i) => (
+              <motion.li
+                key={o.id}
+                initial={reduced ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: i * 0.08, ease: EASE_OUT }}
+                className="card-surface overflow-hidden"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-walnut/10 bg-cream/50 px-6 py-4 text-sm">
+                  <span className="font-medium text-walnut">
+                    #{o.id.slice(0, 8).toUpperCase()}
+                  </span>
+                  <span className="text-charcoal/55">
+                    {new Date(o.createdAt).toLocaleDateString('en-GB', {
+                      day: 'numeric', month: 'long', year: 'numeric',
+                    })}
+                  </span>
+                  <span className="rounded-full bg-forest px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-ivory">
+                    {o.status}
+                  </span>
+                </div>
+
+                <div className="space-y-2 px-6 py-4 text-sm">
+                  {(o.items ?? []).map((item) => (
+                    <p key={item.id} className="flex justify-between gap-3 text-charcoal/70">
+                      <span>
+                        {item.quantity} × {item.productName}
+                        {item.variant ? ` — ${item.variant}` : ''}
+                      </span>
+                      <span>{formatPrice(item.unitPrice * item.quantity)}</span>
+                    </p>
+                  ))}
+                  <p className="flex justify-between border-t border-walnut/10 pt-3 font-medium text-walnut">
+                    <span>
+                      Total (incl.{' '}
+                      {o.shipping === 0 ? 'free' : formatPrice(o.shipping)} shipping)
+                    </span>
+                    <span className="font-display text-lg">{formatPrice(o.total)}</span>
                   </p>
-                ))}
-                <p className="flex justify-between border-t border-walnut/10 pt-3 font-medium text-walnut">
-                  <span>Total (incl. {o.shipping === 0 ? 'free' : formatPrice(o.shipping)} shipping)</span>
-                  <span className="font-display text-lg">{formatPrice(o.total)}</span>
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+                </div>
+              </motion.li>
+            ))}
+          </ul>
+        </AnimatePresence>
       )}
     </section>
   );

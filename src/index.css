@@ -2,80 +2,220 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================
+   SURGIPRO — PREMIUM MEDICAL PROFESSIONAL
+   Single source of truth for colors, fonts, shadows, motion.
+   To re-skin, edit the CSS variables in :root (light) and
+   [data-theme="dark"] (dark) — nothing else needs to change.
+   ============================================================ */
+
+:root {
+  /* Values are stored as "R G B" triplets so Tailwind's
+     "rgb(var(--rgb-*) / <alpha-value>)" alpha syntax works. */
+
+  /* ─── BRAND (light) ─── */
+  --rgb-primary:        18 48 74;      /* #12304A midnight navy */
+  --rgb-primary-hover:  36 93 133;     /* #245D85 ocean blue   */
+  --rgb-accent:         13 148 136;    /* #0D9488 medical teal */
+  --rgb-accent-hover:   15 118 110;    /* #0F766E deep teal    */
+
+  --rgb-sale:           220 38 38;     /* #DC2626              */
+  --rgb-success:        16 185 129;    /* #10B981              */
+  --rgb-warning:        245 158 11;    /* #F59E0B              */
+
+  /* ─── NEUTRALS (light) ─── */
+  --rgb-bg:             245 248 252;   /* #F5F8FC page bg      */
+  --rgb-surface:        255 255 255;   /* #FFFFFF cards        */
+  --rgb-surface-alt:    234 241 247;   /* #EAF1F7              */
+  --rgb-surface-deep:   226 234 242;   /* #E2EAF2              */
+  --rgb-text:           25 44 61;      /* #192C3D body text    */
+  --rgb-text-muted:     100 119 138;   /* #64778A              */
+  --rgb-text-subtle:    148 165 184;   /* #94A5B8              */
+  --rgb-border:         220 229 237;   /* #DCE5ED              */
+  --rgb-border-strong:  195 208 221;   /* #C3D0DD              */
+  --rgb-footer:         11 29 44;      /* #0B1D2C              */
+
+  --rgb-on-primary:     255 255 255;
+  --rgb-on-accent:      255 255 255;
+
+  /* ─── MOTION ─── */
+  --ease-premium:  cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out:      cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast:        180ms;
+  --t-base:        300ms;
+  --t-slow:        500ms;
+
+  /* ─── GRADIENTS (used by hero overlays) ─── */
+  --gradient-primary:  linear-gradient(135deg, rgb(var(--rgb-footer)) 0%, rgb(var(--rgb-primary)) 55%, rgb(var(--rgb-primary-hover)) 100%);
+  --gradient-overlay:  linear-gradient(180deg, transparent 40%, rgb(var(--rgb-footer) / 0.88) 100%);
+}
+
+[data-theme="dark"] {
+  /* ─── BRAND (dark) ─── */
+  --rgb-primary:        232 241 250;   /* #E8F1FA light cool   */
+  --rgb-primary-hover:  199 215 232;   /* #C7D7E8              */
+  --rgb-accent:         45 212 191;    /* #2DD4BF bright teal  */
+  --rgb-accent-hover:   94 234 212;    /* #5EEAD4              */
+
+  --rgb-sale:           248 113 113;
+  --rgb-warning:        251 191 36;
+
+  /* ─── NEUTRALS (dark) ─── */
+  --rgb-bg:             16 29 42;      /* #101D2A page bg      */
+  --rgb-surface:        23 41 58;      /* #17293A cards        */
+  --rgb-surface-alt:    29 52 72;      /* #1D3448              */
+  --rgb-surface-deep:   14 24 36;      /* #0E1824              */
+  --rgb-text:           232 241 250;   /* #E8F1FA body text    */
+  --rgb-text-muted:     154 175 195;   /* #9AAFC3              */
+  --rgb-text-subtle:    106 130 153;   /* #6A8299              */
+  --rgb-border:         42 64 85;      /* #2A4055              */
+  --rgb-border-strong:  56 80 106;     /* #38506A              */
+  --rgb-footer:         9 19 30;       /* #09131E              */
+
+  --rgb-on-primary:     16 29 42;
+  --rgb-on-accent:      9 19 30;
+
+  --gradient-primary:   linear-gradient(135deg, #09131E 0%, #101D2A 50%, #1D3448 100%);
+  --gradient-overlay:   linear-gradient(180deg, transparent 40%, rgb(0 0 0 / 0.92) 100%);
+}
+
+/* ============================================================
+   BASE LAYER
+   ============================================================ */
 @layer base {
   html {
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-ivory text-charcoal font-body antialiased;
-    line-height: 1.5;
+    @apply bg-bg text-ink font-body antialiased;
+    line-height: 1.55;
+    font-feature-settings: 'cv11', 'ss01';
+    transition: background-color var(--t-base) var(--ease-premium),
+                color var(--t-base) var(--ease-premium);
   }
-  h1, h2, h3, h4 {
+  h1, h2, h3, h4, h5 {
     @apply font-display;
-    line-height: 1.15;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+    color: rgb(var(--rgb-text));
   }
   ::selection {
-    @apply bg-copper/30 text-walnut-dark;
+    background: rgb(var(--rgb-accent) / 0.25);
+    color: rgb(var(--rgb-primary));
   }
   ::-webkit-scrollbar {
     width: 10px;
+    height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #eae2d5;
+    background: rgb(var(--rgb-surface-alt));
   }
   ::-webkit-scrollbar-thumb {
-    background: #b97852aa;
+    background: rgb(var(--rgb-border-strong));
     border-radius: 6px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #96603f;
+    background: rgb(var(--rgb-primary) / 0.5);
   }
+  img { max-width: 100%; display: block; }
 }
 
+/* ============================================================
+   COMPONENTS LAYER
+   ============================================================ */
 @layer components {
   .container-editorial {
-    @apply mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-12;
+    @apply mx-auto w-full max-w-editorial px-5 sm:px-8 lg:px-12;
   }
   .eyebrow {
-    @apply text-[11px] sm:text-xs font-medium uppercase tracking-widest2;
+    @apply inline-flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-widest3 text-accent;
   }
+  .eyebrow::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: currentColor;
+    display: inline-block;
+  }
+  .eyebrow-plain {
+    @apply font-mono text-[11px] font-medium uppercase tracking-widest3 text-accent;
+  }
+
+  /* ─── BUTTONS ─── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-medium transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-pill px-7 py-3.5 text-sm font-medium transition-all duration-200 ease-premium
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+           disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply btn bg-walnut text-ivory hover:bg-walnut-dark hover:shadow-lifted active:scale-[0.98];
+    @apply btn bg-primary text-on-primary hover:bg-primary-hover hover:shadow-medium hover:-translate-y-px active:scale-[0.98];
+  }
+  .btn-accent {
+    @apply btn bg-accent text-on-accent hover:bg-accent-hover hover:shadow-medium hover:-translate-y-px active:scale-[0.98];
   }
   .btn-light {
-    @apply btn bg-ivory text-walnut hover:bg-white hover:shadow-lifted active:scale-[0.98];
+    @apply btn bg-surface text-primary hover:bg-surface-alt hover:shadow-medium active:scale-[0.98];
   }
   .btn-outline {
-    @apply btn border border-walnut/30 text-walnut hover:border-walnut hover:bg-walnut hover:text-ivory active:scale-[0.98];
+    @apply btn border border-line-strong text-ink hover:border-primary hover:bg-surface-alt active:scale-[0.98];
   }
+  .btn-ghost {
+    @apply btn text-ink hover:bg-surface-alt;
+  }
+  /* legacy */
   .btn-forest {
-    @apply btn bg-forest text-ivory hover:bg-forest-dark hover:shadow-lifted active:scale-[0.98];
+    @apply btn bg-accent text-on-accent hover:bg-accent-hover hover:shadow-medium active:scale-[0.98];
   }
+
+  /* ─── FORMS ─── */
   .input-field {
-    @apply w-full rounded-xl border border-walnut/20 bg-white px-4 py-3 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/20 transition;
+    @apply w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink
+           placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25
+           transition;
   }
+
+  /* ─── CARDS ─── */
   .card-surface {
-    @apply bg-white rounded-xl2 border border-walnut/10 shadow-soft;
+    @apply bg-surface rounded-xl2 border border-line shadow-soft;
+    transition: box-shadow var(--t-base) var(--ease-premium), border-color var(--t-base) var(--ease-premium), transform var(--t-base) var(--ease-premium);
+  }
+  .card-surface:hover {
+    @apply shadow-lifted border-line-strong;
+  }
+
+  /* ─── CHIPS ─── */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink;
+  }
+  .chip-accent {
+    @apply chip border-accent/30 bg-accent/10 text-accent;
   }
 }
 
+/* ============================================================
+   UTILITIES
+   ============================================================ */
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  .text-balance { text-wrap: balance; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Premium gradient backgrounds */
+  .bg-gradient-primary { background: var(--gradient-primary); }
+  .bg-gradient-overlay { background: var(--gradient-overlay); }
+
+  /* Smooth theme-aware color transitions on common chrome elements */
+  .theme-transition {
+    transition: background-color var(--t-base) var(--ease-premium),
+                color var(--t-base) var(--ease-premium),
+                border-color var(--t-base) var(--ease-premium),
+                box-shadow var(--t-base) var(--ease-premium);
   }
 }
 
-/* Scroll reveal (IntersectionObserver-driven, GPU-friendly) */
+/* ============================================================
+   SCROLL REVEAL (IntersectionObserver-driven)
+   ============================================================ */
 .reveal {
   opacity: 0;
   transform: translateY(28px);
@@ -98,25 +238,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .reveal,
-  .reveal-clip {
+  html { scroll-behavior: auto; }
+  .reveal, .reveal-clip {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
     transition: none !important;
   }
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
@@ -148,11 +286,30 @@
 @keyframes spinSlow {
   to { transform: rotate(360deg); }
 }
+@keyframes scrollLine {
+  0%   { height: 0%;   top: 0; }
+  50%  { height: 100%; top: 0; }
+  100% { height: 0%;   top: 100%; }
+}
+@keyframes progressBar {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
 
-.anim-fade-up { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.anim-fade-in { animation: fadeIn 0.6s ease both; }
-.anim-scale-in { animation: scaleIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-fade-up        { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-fade-in        { animation: fadeIn 0.6s ease both; }
+.anim-scale-in       { animation: scaleIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .anim-slide-in-right { animation: slideInRight 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.anim-slide-down { animation: slideDown 0.3s ease both; }
-.anim-floaty { animation: floaty 6s ease-in-out infinite; }
-.anim-marquee { animation: marquee 32s linear infinite; }
+.anim-slide-down     { animation: slideDown 0.3s ease both; }
+.anim-floaty         { animation: floaty 6s ease-in-out infinite; }
+.anim-marquee        { animation: marquee 32s linear infinite; }
+.animate-scroll-line { animation: scrollLine 2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+/* ============================================================
+   DARK-MODE IMAGE TREATMENT
+   Soften brightness on product/hero photography so it doesn't glare.
+   ============================================================ */
+[data-theme="dark"] .surgical-img-adjust img,
+[data-theme="dark"] .surgical-img-adjust {
+  filter: brightness(0.90) contrast(1.05);
+}
