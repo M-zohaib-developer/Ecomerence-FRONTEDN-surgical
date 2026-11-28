@@ -186,10 +186,10 @@ export default function ProductDetail() {
     const skeletonWidths = ['w-2/3', 'w-1/3', 'w-full', 'w-2/3', 'w-1/3'];
     return (
       <div className="container-editorial grid gap-10 py-16 lg:grid-cols-2">
-        <div className="aspect-[4/5] animate-pulse rounded-xl2 bg-cream" />
+        <div className="aspect-[4/5] animate-pulse rounded-xl2 bg-surface-alt" />
         <div className="space-y-4 py-6">
           {skeletonWidths.map((w, i) => (
-            <div key={i} className={`h-5 ${w} animate-pulse rounded bg-cream`} />
+            <div key={i} className={`h-5 ${w} animate-pulse rounded bg-surface-alt`} />
           ))}
         </div>
       </div>
@@ -199,8 +199,8 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="container-editorial py-28 text-center">
-        <p className="font-display text-3xl text-walnut">Piece not found</p>
-        <p className="mt-3 text-charcoal/60">It may have sold out or moved.</p>
+        <p className="font-display text-3xl text-ink">Instrument not found</p>
+        <p className="mt-3 text-muted">It may have sold out or moved.</p>
         <Link to="/shop" className="btn-primary mt-6">Back to the Shop</Link>
       </div>
     );
@@ -213,14 +213,14 @@ export default function ProductDetail() {
     <div ref={pageRef}>
       {/* ── Breadcrumb ── */}
       <nav
-        className="container-editorial flex items-center gap-1.5 pt-6 text-xs text-charcoal/50"
+        className="container-editorial flex items-center gap-1.5 pt-6 text-xs text-muted"
         aria-label="Breadcrumb"
       >
-        <Link to="/" className="hover:text-walnut transition-colors">Home</Link>
+        <Link to="/" className="hover:text-ink transition-colors">Home</Link>
         <BreadCrumbChevron className="h-3 w-3" />
-        <Link to="/shop" className="hover:text-walnut transition-colors">Shop</Link>
+        <Link to="/shop" className="hover:text-ink transition-colors">Shop</Link>
         <BreadCrumbChevron className="h-3 w-3" />
-        <span className="text-walnut">{product.name}</span>
+        <span className="text-ink">{product.name}</span>
       </nav>
 
       {/* ── Main grid ── */}
@@ -229,7 +229,7 @@ export default function ProductDetail() {
         {/* ── Gallery ── */}
         <div ref={heroRef}>
           {/* Main image with AnimatePresence crossfade */}
-          <div className="relative overflow-hidden rounded-xl2 bg-cream">
+          <div className="relative overflow-hidden rounded-xl2 bg-surface-alt">
             <AnimatePresence mode="wait" initial={false}>
               <motion.img
                 key={images[imgIndex]}
@@ -244,7 +244,7 @@ export default function ProductDetail() {
             </AnimatePresence>
 
             {onSale && (
-              <span className="absolute left-4 top-4 rounded-full bg-copper px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-white">
+              <span className="absolute left-4 top-4 rounded-full bg-accent px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-white">
                 Sale
               </span>
             )}
@@ -254,14 +254,14 @@ export default function ProductDetail() {
               <>
                 <button
                   onClick={() => setImgIndex((i) => (i - 1 + images.length) % images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-walnut shadow-soft transition hover:bg-white hover:scale-105"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-ink shadow-soft transition hover:bg-white hover:scale-105"
                   aria-label="Previous image"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setImgIndex((i) => (i + 1) % images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-walnut shadow-soft transition hover:bg-white hover:scale-105"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-ink shadow-soft transition hover:bg-white hover:scale-105"
                   aria-label="Next image"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -279,7 +279,7 @@ export default function ProductDetail() {
                   onClick={() => setImgIndex(i)}
                   aria-label={`View image ${i + 1}`}
                   aria-pressed={imgIndex === i}
-                  className="relative h-20 w-16 overflow-hidden rounded-lg sm:h-24 sm:w-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper"
+                  className="relative h-20 w-16 overflow-hidden rounded-lg sm:h-24 sm:w-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <img
                     src={img}
@@ -293,7 +293,7 @@ export default function ProductDetail() {
                   {imgIndex === i && (
                     <motion.div
                       layoutId="thumb-ring"
-                      className="absolute inset-0 rounded-lg border-2 border-copper"
+                      className="absolute inset-0 rounded-lg border-2 border-accent"
                       transition={{ duration: 0.3, ease: EASE_OUT }}
                     />
                   )}
@@ -307,10 +307,10 @@ export default function ProductDetail() {
         <div ref={infoRef} className="lg:py-4 flex flex-col gap-0">
 
           {/* Collection / category eyebrow */}
-          <p className="eyebrow text-copper">{product.collection ?? product.category}</p>
+          <p className="eyebrow text-accent">{product.collection ?? product.category}</p>
 
           {/* Title */}
-          <h1 className="mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+          <h1 className="mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
             {product.name}
           </h1>
 
@@ -321,34 +321,34 @@ export default function ProductDetail() {
                 <Star
                   key={s}
                   className={`h-4 w-4 ${
-                    s < Math.round(product.rating) ? 'fill-copper text-copper' : 'text-walnut/25'
+                    s < Math.round(product.rating) ? 'fill-accent text-accent' : 'text-ink/25'
                   }`}
                 />
               ))}
             </div>
-            <span className="text-sm text-charcoal/55">
+            <span className="text-sm text-muted">
               {product.rating} · {product.review_count} reviews
             </span>
           </div>
 
           {/* Price */}
           <div className="mt-5 flex items-baseline gap-3">
-            <span className="font-display text-3xl text-walnut">
+            <span className="font-display text-3xl text-ink">
               {formatPrice(product.price)}
             </span>
             {onSale && (
-              <span className="text-lg text-charcoal/45 line-through">
+              <span className="text-lg text-subtle line-through">
                 {formatPrice(product.compare_at_price!)}
               </span>
             )}
           </div>
 
           {/* Description */}
-          <p className="mt-5 leading-relaxed text-charcoal/70">{product.description}</p>
+          <p className="mt-5 leading-relaxed text-ink">{product.description}</p>
 
           {/* Variant selector */}
           <div className="mt-7">
-            <p className="eyebrow text-charcoal/60">Finish</p>
+            <p className="eyebrow text-muted">Finish</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {VARIANTS.map((v) => (
                 <motion.button
@@ -359,8 +359,8 @@ export default function ProductDetail() {
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   className={`rounded-full border px-5 py-2.5 text-sm transition-all duration-300 ${
                     variant === v
-                      ? 'border-walnut bg-walnut text-ivory shadow-soft'
-                      : 'border-walnut/25 text-walnut hover:border-walnut'
+                      ? 'border-line-strong bg-primary text-white shadow-soft'
+                      : 'border-line-strong text-ink hover:border-line-strong'
                   }`}
                 >
                   {v}
@@ -373,12 +373,12 @@ export default function ProductDetail() {
           <div className="mt-7 flex flex-wrap items-center gap-4">
 
             {/* Quantity selector */}
-            <div className="flex items-center rounded-full border border-walnut/20 bg-white">
+            <div className="flex items-center rounded-full border border-line bg-surface">
               <motion.button
                 onClick={() => changeQty(-1)}
                 whileTap={reduced ? {} : { scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-                className="grid h-11 w-11 place-items-center rounded-full text-walnut transition hover:bg-cream"
+                className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                 aria-label="Decrease quantity"
               >
                 <Minus className="h-4 w-4" />
@@ -399,7 +399,7 @@ export default function ProductDetail() {
                 onClick={() => changeQty(1)}
                 whileTap={reduced ? {} : { scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-                className="grid h-11 w-11 place-items-center rounded-full text-walnut transition hover:bg-cream"
+                className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                 aria-label="Increase quantity"
               >
                 <Plus className="h-4 w-4" />
@@ -421,7 +421,7 @@ export default function ProductDetail() {
                     exit={{ opacity: 0 }}
                     className="flex items-center justify-center gap-2"
                   >
-                    <span className="h-4 w-4 rounded-full border-2 border-ivory/30 border-t-ivory animate-spin" />
+                    <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
                     Adding…
                   </motion.span>
                 )}
@@ -463,8 +463,8 @@ export default function ProductDetail() {
               aria-pressed={wished}
               className={`grid h-12 w-12 place-items-center rounded-full border transition ${
                 wished
-                  ? 'border-copper bg-copper text-white'
-                  : 'border-walnut/25 text-walnut hover:border-walnut'
+                  ? 'border-accent bg-accent text-white'
+                  : 'border-line-strong text-ink hover:border-line-strong'
               }`}
             >
               <Heart className={`h-5 w-5 ${wished ? 'fill-current' : ''}`} />
@@ -472,7 +472,7 @@ export default function ProductDetail() {
           </div>
 
           {/* Specs */}
-          <dl className="mt-9 space-y-3 rounded-xl2 border border-walnut/10 bg-white p-6 text-sm">
+          <dl className="mt-9 space-y-3 rounded-xl2 border border-line bg-surface p-6 text-sm">
             {[
               ['Material',   product.material],
               ['Dimensions', product.dimensions],
@@ -480,22 +480,22 @@ export default function ProductDetail() {
               ['Care',       product.care],
             ].map(([k, v]) => (
               <div key={k} className="flex gap-4">
-                <dt className="w-24 shrink-0 text-charcoal/50">{k}</dt>
-                <dd className="text-charcoal/80">{v}</dd>
+                <dt className="w-24 shrink-0 text-muted">{k}</dt>
+                <dd className="text-ink">{v}</dd>
               </div>
             ))}
           </dl>
 
           {/* Delivery promises */}
-          <div className="mt-6 grid gap-3 text-sm text-charcoal/65 sm:grid-cols-3">
+          <div className="mt-6 grid gap-3 text-sm text-muted sm:grid-cols-3">
             <p className="flex items-center gap-2">
-              <Truck       className="h-4 w-4 text-copper shrink-0" /> Free EU shipping €150+
+              <Truck       className="h-4 w-4 text-accent shrink-0" /> Free EU shipping €150+
             </p>
             <p className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-copper shrink-0" /> 25-year guarantee
+              <ShieldCheck className="h-4 w-4 text-accent shrink-0" /> 25-year guarantee
             </p>
             <p className="flex items-center gap-2">
-              <RotateCcw   className="h-4 w-4 text-copper shrink-0" /> 30-day returns
+              <RotateCcw   className="h-4 w-4 text-accent shrink-0" /> 30-day returns
             </p>
           </div>
         </div>
@@ -507,9 +507,9 @@ export default function ProductDetail() {
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-3 mb-10">
             <div>
-              <p className="eyebrow text-copper">Reviews</p>
-              <h2 className="mt-3 font-display text-3xl font-medium text-walnut sm:text-4xl">
-                What owners say
+              <p className="eyebrow text-accent">Reviews</p>
+              <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
+                Surgeon reviews
               </h2>
             </div>
             <div className="flex items-center gap-2">
@@ -518,13 +518,13 @@ export default function ProductDetail() {
                   <Star
                     key={s}
                     className={`h-4 w-4 ${
-                      s < Math.round(product.rating) ? 'fill-copper text-copper' : 'text-walnut/25'
+                      s < Math.round(product.rating) ? 'fill-accent text-accent' : 'text-ink/25'
                     }`}
                   />
                 ))}
               </div>
-              <span className="text-sm text-charcoal/55">
-                {product.rating} from {product.review_count} owners
+              <span className="text-sm text-muted">
+                {product.rating} from {product.review_count} surgeons
               </span>
             </div>
           </div>
@@ -549,18 +549,18 @@ export default function ProductDetail() {
                       <Star
                         key={s}
                         className={`h-3.5 w-3.5 ${
-                          s < r.rating ? 'fill-copper text-copper' : 'text-walnut/25'
+                          s < r.rating ? 'fill-accent text-accent' : 'text-ink/25'
                         }`}
                       />
                     ))}
                   </div>
                   {r.title && (
-                    <p className="mt-3 font-display text-lg text-walnut">{r.title}</p>
+                    <p className="mt-3 font-display text-lg text-ink">{r.title}</p>
                   )}
-                  <blockquote className="mt-2 flex-1 text-sm leading-relaxed text-charcoal/65">
+                  <blockquote className="mt-2 flex-1 text-sm leading-relaxed text-muted">
                     {r.body}
                   </blockquote>
-                  <figcaption className="mt-4 border-t border-walnut/10 pt-3 text-xs text-charcoal/50">
+                  <figcaption className="mt-4 border-t border-line pt-3 text-xs text-muted">
                     {r.author} ·{' '}
                     {new Date(r.createdAt).toLocaleDateString('en-GB', {
                       month: 'short', year: 'numeric',
@@ -577,18 +577,18 @@ export default function ProductDetail() {
               <button
                 onClick={() => setReviewPage((p) => Math.max(0, p - 1))}
                 disabled={reviewPage === 0}
-                className="grid h-10 w-10 place-items-center rounded-full border border-walnut/20 text-walnut transition hover:bg-cream disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink transition hover:bg-surface-alt disabled:opacity-30"
                 aria-label="Previous reviews"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm text-charcoal/60">
+              <span className="text-sm text-muted">
                 {reviewPage + 1} / {totalPages}
               </span>
               <button
                 onClick={() => setReviewPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={reviewPage === totalPages - 1}
-                className="grid h-10 w-10 place-items-center rounded-full border border-walnut/20 text-walnut transition hover:bg-cream disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink transition hover:bg-surface-alt disabled:opacity-30"
                 aria-label="Next reviews"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -600,10 +600,10 @@ export default function ProductDetail() {
 
       {/* ── Related products ── */}
       {related.length > 0 && (
-        <div ref={relatedRef} className="bg-cream py-16 lg:py-20">
+        <div ref={relatedRef} className="bg-surface-alt py-16 lg:py-20">
           <div className="container-editorial">
-            <p className="eyebrow text-copper">More Like This</p>
-            <h2 className="mt-3 font-display text-3xl font-medium text-walnut sm:text-4xl">
+            <p className="eyebrow text-accent">More Like This</p>
+            <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
               You may also like
             </h2>
             <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
@@ -620,8 +620,8 @@ export default function ProductDetail() {
       {/* ── Recently viewed ── */}
       {recent.length > 0 && (
         <div ref={recentRef} className="container-editorial py-16 lg:py-20">
-          <p className="eyebrow text-copper">Your Journey</p>
-          <h2 className="mt-3 font-display text-3xl font-medium text-walnut sm:text-4xl">
+          <p className="eyebrow text-accent">Recently Viewed</p>
+          <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
             Recently viewed
           </h2>
           <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">

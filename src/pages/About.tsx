@@ -108,7 +108,7 @@ export default function About() {
           {PILLARS.map((p) => (
             <article
               key={p.title}
-              className="pillar-card group overflow-hidden rounded-xl2 bg-white border border-walnut/10 shadow-soft"
+              className="pillar-card group overflow-hidden rounded-xl2 bg-surface border border-line shadow-soft"
             >
               <div className="overflow-hidden">
                 <img
@@ -119,8 +119,8 @@ export default function About() {
                 />
               </div>
               <div className="p-7">
-                <h2 className="font-display text-xl text-walnut">{p.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-charcoal/60">{p.text}</p>
+                <h2 className="font-display text-xl text-ink">{p.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{p.text}</p>
               </div>
             </article>
           ))}
@@ -128,24 +128,24 @@ export default function About() {
       </section>
 
       {/* Stats band */}
-      <section className="bg-cream py-16 lg:py-20">
+      <section className="bg-surface-alt py-16 lg:py-20">
         <div className="container-editorial grid gap-10 sm:grid-cols-3 text-center">
           {STATS.map((s) => (
             <div key={s.n}>
-              <p className="font-display text-5xl font-medium text-copper">{s.n}</p>
-              <p className="mt-2 text-sm text-charcoal/60">{s.label}</p>
+              <p className="font-display text-5xl font-medium text-accent">{s.n}</p>
+              <p className="mt-2 text-sm text-muted">{s.label}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Quote */}
-      <section ref={quoteRef} className="bg-ivory py-20 lg:py-28">
+      <section ref={quoteRef} className="bg-surface py-20 lg:py-28">
         <div className="container-editorial text-center max-w-3xl mx-auto">
-          <p className="quote-line font-display text-3xl sm:text-4xl font-medium text-walnut leading-snug">
+          <p className="quote-line font-display text-3xl sm:text-4xl font-medium text-ink leading-snug">
             "{t('quote', 'text', "We don't count what we make. We count the surgeries our instruments help succeed.")}"
           </p>
-          <p className="quote-line mt-5 text-sm text-charcoal/55">{t('quote', 'author', 'Uzair Ahmad — Founder')}</p>
+          <p className="quote-line mt-5 text-sm text-muted">{t('quote', 'author', 'Uzair Ahmad — Founder')}</p>
           <div className="quote-line mt-10">
             <Link to="/shop" className="btn-primary">Shop Instruments</Link>
           </div>

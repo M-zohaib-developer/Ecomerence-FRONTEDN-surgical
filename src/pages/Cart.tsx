@@ -30,16 +30,16 @@ export default function Cart() {
 
   return (
     <section ref={pageRef} className="container-editorial py-14 lg:py-20">
-      <p className="page-line eyebrow text-copper">Your Selection</p>
-      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+      <p className="page-line eyebrow text-accent">Your Selection</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
         Shopping Cart{' '}
-        <span className="text-2xl text-charcoal/45">({count})</span>
+        <span className="text-2xl text-subtle">({count})</span>
       </h1>
 
       {loading ? (
         <div className="mt-10 space-y-4">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl2 bg-cream" />
+            <div key={i} className="h-28 animate-pulse rounded-xl2 bg-surface-alt" />
           ))}
         </div>
       ) : lines.length === 0 ? (
@@ -49,20 +49,20 @@ export default function Cart() {
           transition={{ duration: 0.6, ease: EASE_OUT }}
           className="mt-12 flex flex-col items-center text-center"
         >
-          <div className="relative grid h-32 w-32 place-items-center rounded-full bg-cream">
-            <ShoppingBag className="h-14 w-14 text-walnut/35" strokeWidth={1.1} />
-            <span className="absolute -right-1 top-2 h-6 w-6 rounded-full border-4 border-ivory bg-copper" />
+          <div className="relative grid h-32 w-32 place-items-center rounded-full bg-surface-alt">
+            <ShoppingBag className="h-14 w-14 text-ink/35" strokeWidth={1.1} />
+            <span className="absolute -right-1 top-2 h-6 w-6 rounded-full border-4 border-white bg-accent" />
           </div>
-          <p className="mt-6 font-display text-2xl text-walnut">Your cart is empty</p>
-          <p className="mt-2 max-w-xs text-sm text-charcoal/55">
-            Fill it with pieces shaped by hand, built to last generations.
+          <p className="mt-6 font-display text-2xl text-ink">Your cart is empty</p>
+          <p className="mt-2 max-w-xs text-sm text-muted">
+            Precision surgical instruments, forged for the operating room.
           </p>
           <Link to="/shop" className="btn-primary mt-6">Explore the Shop</Link>
         </motion.div>
       ) : (
         <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
           {/* Line items */}
-          <ul className="divide-y divide-walnut/10">
+          <ul className="divide-y divide-line">
             <AnimatePresence initial={false}>
               {lines.map((line) => (
                 <motion.li
@@ -76,7 +76,7 @@ export default function Cart() {
                 >
                   <Link
                     to={`/product/${line.product.slug}`}
-                    className="h-28 w-24 shrink-0 overflow-hidden rounded-lg bg-cream"
+                    className="h-28 w-24 shrink-0 overflow-hidden rounded-lg bg-surface-alt"
                   >
                     <img
                       src={line.product.images[0]}
@@ -90,25 +90,25 @@ export default function Cart() {
                       <div className="min-w-0">
                         <Link
                           to={`/product/${line.product.slug}`}
-                          className="font-display text-lg text-walnut hover:text-copper transition-colors truncate block"
+                          className="font-display text-lg text-ink hover:text-accent transition-colors truncate block"
                         >
                           {line.product.name}
                         </Link>
                         {line.variant && (
-                          <p className="mt-0.5 text-xs text-charcoal/50">{line.variant}</p>
+                          <p className="mt-0.5 text-xs text-muted">{line.variant}</p>
                         )}
                       </div>
-                      <p className="shrink-0 font-medium text-walnut">
+                      <p className="shrink-0 font-medium text-ink">
                         {formatPrice(line.product.price * line.quantity)}
                       </p>
                     </div>
                     <div className="mt-auto flex items-center justify-between pt-3">
                       {/* Qty */}
-                      <div className="flex items-center rounded-full border border-walnut/15 bg-white">
+                      <div className="flex items-center rounded-full border border-line-strong/15 bg-surface">
                         <motion.button
                           whileTap={reduced ? {} : { scale: 0.85 }}
                           onClick={() => updateQuantity(line.id, line.quantity - 1)}
-                          className="grid h-9 w-9 place-items-center rounded-full text-walnut hover:bg-cream transition"
+                          className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-alt transition"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -128,7 +128,7 @@ export default function Cart() {
                         <motion.button
                           whileTap={reduced ? {} : { scale: 0.85 }}
                           onClick={() => updateQuantity(line.id, line.quantity + 1)}
-                          className="grid h-9 w-9 place-items-center rounded-full text-walnut hover:bg-cream transition"
+                          className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-alt transition"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -137,7 +137,7 @@ export default function Cart() {
                       {/* Remove */}
                       <button
                         onClick={() => removeLine(line.id)}
-                        className="inline-flex items-center gap-1.5 text-xs text-charcoal/45 transition hover:text-copper"
+                        className="inline-flex items-center gap-1.5 text-xs text-subtle transition hover:text-accent"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Remove
                       </button>
@@ -149,20 +149,20 @@ export default function Cart() {
           </ul>
 
           {/* Summary */}
-          <aside className="h-fit rounded-xl2 border border-walnut/10 bg-white p-7 shadow-soft lg:sticky lg:top-28">
-            <h2 className="font-display text-2xl text-walnut">Summary</h2>
+          <aside className="h-fit rounded-xl2 border border-line bg-surface p-7 shadow-soft lg:sticky lg:top-28">
+            <h2 className="font-display text-2xl text-ink">Summary</h2>
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between">
-                <dt className="text-charcoal/60">Subtotal</dt>
+                <dt className="text-muted">Subtotal</dt>
                 <dd className="font-medium">{formatPrice(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-charcoal/60">Shipping</dt>
+                <dt className="text-muted">Shipping</dt>
                 <dd className="font-medium">{shipping === 0 ? 'Free' : formatPrice(shipping)}</dd>
               </div>
-              <div className="flex justify-between border-t border-walnut/10 pt-3 text-base">
+              <div className="flex justify-between border-t border-line pt-3 text-base">
                 <dt className="font-medium">Total</dt>
-                <dd className="font-display text-xl text-walnut">
+                <dd className="font-display text-xl text-ink">
                   {formatPrice(subtotal + shipping)}
                 </dd>
               </div>
@@ -170,7 +170,7 @@ export default function Cart() {
             <Link to="/checkout" className="btn-primary mt-6 w-full">
               Proceed to Checkout
             </Link>
-            <p className="mt-3 text-center text-xs text-charcoal/45">
+            <p className="mt-3 text-center text-xs text-subtle">
               Free EU shipping on orders over €150
             </p>
           </aside>

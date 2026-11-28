@@ -1,7 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X, ArrowUpRight } from 'lucide-react';
+import {
+  ChevronDown, Heart, Menu, Moon, Phone, Search, ShieldCheck,
+  ShoppingBag, Sun, Truck, User, X, ArrowUpRight,
+} from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useScrolled } from '@/lib/motion';
@@ -10,89 +13,85 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
 import SearchOverlay from './SearchOverlay';
 
-/* ─── Mega-menu data ─────────────────────────────────────────────── */
+/* ─── Mega-menu structure (categories/collections stay component-level
+       since they're navigation, not editable content) ─────────────────── */
 const SHOP_MENU = [
   {
-    label: 'By Category',
+    label: 'By Specialty',
     items: [
-      { label: 'Scissors & Shears',  to: '/shop?category=Scissors+%26+Shears', note: 'Dissecting & operating scissors' },
-      { label: 'Forceps & Clamps',  to: '/shop?category=Forceps+%26+Clamps', note: 'Hemostatic & tissue forceps' },
-      { label: 'Retractors',        to: '/shop?category=Retractors',         note: 'Self-retaining & hand-held' },
-      { label: 'Scalpels & Blades', to: '/shop?category=Scalpels+%26+Blades', note: 'Handles & sterile blades' },
-      { label: 'Needle Holders',    to: '/shop?category=Needle+Holders',      note: 'Standard & TC jaw holders' },
-      { label: 'Diagnostic Tools',  to: '/shop?category=Diagnostic+Tools',    note: 'Penlights & stethoscopes' },
+      { label: 'Scissors & Shears',  to: '/shop?category=Scissors+%26+Shears',  note: 'Dissecting & operating scissors' },
+      { label: 'Forceps & Clamps',   to: '/shop?category=Forceps+%26+Clamps',   note: 'Hemostatic & tissue forceps' },
+      { label: 'Retractors',         to: '/shop?category=Retractors',           note: 'Self-retaining & hand-held' },
+      { label: 'Scalpels & Blades',  to: '/shop?category=Scalpels+%26+Blades',  note: 'Handles & sterile blades' },
+      { label: 'Needle Holders',     to: '/shop?category=Needle+Holders',       note: 'Standard & tungsten-carbide' },
+      { label: 'Diagnostic Tools',   to: '/shop?category=Diagnostic+Tools',     note: 'Penlights & stethoscopes' },
     ],
   },
   {
     label: 'By Collection',
     items: [
-      { label: 'General Surgery Set',   to: '/collections', note: 'Essential surgical instruments' },
+      { label: 'General Surgery Set',   to: '/collections', note: 'Essential operating-room kit' },
       { label: 'Orthopedic Collection', to: '/collections', note: 'Bone & joint instruments' },
-      { label: 'Microsurgery Kit',     to: '/collections', note: 'Ultra-fine precision tools' },
-      { label: 'Shop All',           to: '/shop',        note: 'The complete catalogue' },
+      { label: 'Microsurgery Kit',      to: '/collections', note: 'Ultra-fine precision tools' },
+      { label: 'Shop All',              to: '/shop',        note: 'The complete catalogue' },
     ],
   },
 ];
 
 const NAV_LINKS = [
-  { label: 'Shop All',       to: '/shop' },
-  { label: 'Craftsmanship',  to: '/craftsmanship' },
-  { label: 'About',          to: '/about' },
-  { label: 'Contact',        to: '/contact' },
-];
-
-const MOBILE_LINKS = [
-  { label: 'Home',          to: '/' },
   { label: 'Shop All',      to: '/shop' },
-  { label: 'Collections',   to: '/collections' },
   { label: 'Craftsmanship', to: '/craftsmanship' },
   { label: 'About',         to: '/about' },
   { label: 'Contact',       to: '/contact' },
-  { label: 'FAQ',           to: '/faq' },
-  { label: 'Wishlist',      to: '/wishlist' },
-  { label: 'Account',       to: '/account' },
 ];
 
-/* ─── Framer Motion variants ─────────────────────────────────────── */
-// BezierDefinition = [number,number,number,number] tuple — the correct FM14 type
-const EASE_OUT  = [0.22, 1, 0.36, 1] as [number,number,number,number];
-const EASE_IN   = [0.4, 0, 1, 1]     as [number,number,number,number];
+const MOBILE_LINKS = [
+  { label: 'Home',           to: '/' },
+  { label: 'Shop All',       to: '/shop' },
+  { label: 'Collections',    to: '/collections' },
+  { label: 'Craftsmanship',  to: '/craftsmanship' },
+  { label: 'About',          to: '/about' },
+  { label: 'Contact',        to: '/contact' },
+  { label: 'FAQ',            to: '/faq' },
+  { label: 'Wishlist',       to: '/wishlist' },
+  { label: 'Account',        to: '/account' },
+];
+
+/* ─── Framer Motion ───────────────────────────────────────────────── */
+const EASE_OUT = [0.22, 1, 0.36, 1] as [number,number,number,number];
+const EASE_IN  = [0.4, 0, 1, 1]     as [number,number,number,number];
 
 const megaVariants = {
   hidden:  { opacity: 0, y: -8 },
   visible: { opacity: 1, y: 0,  transition: { duration: 0.35, ease: EASE_OUT } },
   exit:    { opacity: 0, y: -8, transition: { duration: 0.2  } },
 };
-
 const colVariants = {
   hidden:  { opacity: 0, y: 12 },
   visible: (i: number) => ({
     opacity: 1, y: 0,
-    transition: { delay: i * 0.07, duration: 0.4, ease: EASE_OUT },
+    transition: { delay: i * 0.06, duration: 0.4, ease: EASE_OUT },
   }),
 };
-
 const mobileDrawerVariants = {
   hidden:  { x: '-100%' },
   visible: { x: 0,       transition: { duration: 0.42, ease: EASE_OUT } },
   exit:    { x: '-100%', transition: { duration: 0.32, ease: EASE_IN  } },
 };
-
 const mobileLinkVariants = {
   hidden:  { opacity: 0, x: -18 },
   visible: (i: number) => ({
     opacity: 1, x: 0,
-    transition: { delay: 0.12 + i * 0.055, duration: 0.38, ease: EASE_OUT },
+    transition: { delay: 0.12 + i * 0.05, duration: 0.38, ease: EASE_OUT },
   }),
 };
-
 const backdropVariants = {
   hidden:  { opacity: 0 },
   visible: { opacity: 1, transition: { duration: 0.3 } },
   exit:    { opacity: 0, transition: { duration: 0.25 } },
 };
 
-/* ─── Cart badge ────────────────────────────────────────────────── */
+/* ─── Cart badge ──────────────────────────────────────────────────── */
 function CartBadge({ count }: { count: number }) {
   return (
     <AnimatePresence mode="popLayout">
@@ -103,7 +102,7 @@ function CartBadge({ count }: { count: number }) {
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-          className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-copper px-1 text-[10px] font-semibold text-white"
+          className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-on-accent"
         >
           {count}
         </motion.span>
@@ -112,15 +111,37 @@ function CartBadge({ count }: { count: number }) {
   );
 }
 
-/* ─── Main component ─────────────────────────────────────────────── */
+/* ─── Logo lockup ─────────────────────────────────────────────────── */
+function Logo({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link
+      to="/"
+      onClick={onClick}
+      className="group inline-flex items-center gap-2.5"
+      aria-label="SurgiPro home"
+    >
+      <span
+        className="grid h-9 w-9 place-items-center rounded-md bg-primary text-on-primary font-semibold text-[15px] transition-transform duration-300 group-hover:scale-105"
+        aria-hidden
+      >
+        SP
+      </span>
+      <span className="font-display text-[22px] font-semibold tracking-tightest text-ink leading-none">
+        Surgi<span className="text-accent">Pro</span>
+      </span>
+    </Link>
+  );
+}
+
+/* ═══ Main Header ═══ */
 export default function Header() {
   const { t } = useContent('global');
-  const { count, openCart } = useCart();
-  const { theme, toggleTheme } = useTheme();
-  const scrolled = useScrolled(30);
-  const [megaOpen, setMegaOpen]     = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const { count, openCart }      = useCart();
+  const { theme, toggleTheme }   = useTheme();
+  const scrolled                 = useScrolled(30);
+  const [megaOpen, setMegaOpen]       = useState(false);
+  const [mobileOpen, setMobileOpen]   = useState(false);
+  const [searchOpen, setSearchOpen]   = useState(false);
   const location = useLocation();
   const reduced  = useReducedMotion();
   const announcementRef = useRef<HTMLDivElement>(null);
@@ -132,22 +153,23 @@ export default function Header() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  /* Lock body scroll when mobile nav is open */
+  /* Lock body scroll + ESC to close when mobile nav is open */
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
+    if (mobileOpen) window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
   }, [mobileOpen]);
 
-  /* Announcement bar marquee for narrow viewports */
+  /* Marquee announcement bar on narrow viewports */
   useEffect(() => {
     const el = announcementRef.current;
     if (!el || reduced) return;
-    // Only animate when text overflows (mobile)
     if (el.scrollWidth <= el.clientWidth) return;
     const ctx = gsap.context(() => {
       gsap.to(el, {
         x: `-${el.scrollWidth / 2}px`,
-        duration: 22,
+        duration: 24,
         ease: 'none',
         repeat: -1,
       });
@@ -157,54 +179,84 @@ export default function Header() {
 
   return (
     <>
-      {/* ── Announcement bar ────────────────────────────────────── */}
-      <div className="bg-walnut text-ivory overflow-hidden">
-        <div className="container-editorial flex h-9 items-center justify-center">
-          <div ref={announcementRef} className="whitespace-nowrap text-[11px] sm:text-xs tracking-wide">
-            {t('header', 'announcement', 'Free shipping on orders over $100  ·  CE & ISO 13485 certified instruments  ·  Lifetime warranty on all products')}
+      {/* ═══ TOP BAR — compact, premium, 3-slot ═══ */}
+      <div className="bg-primary text-on-primary text-[11.5px] overflow-hidden">
+        <div className="container-editorial flex h-9 items-center justify-between gap-6">
+          {/* Left: contact */}
+          <div className="hidden md:flex items-center gap-5 opacity-85">
+            <a href="tel:+92521234567" className="inline-flex items-center gap-1.5 hover:opacity-100 transition-opacity">
+              <Phone className="h-3 w-3" />
+              <span className="font-medium">{t('topbar', 'phone', '+92 52 123 4567')}</span>
+            </a>
+            <span className="opacity-40">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="h-3 w-3" />
+              {t('topbar', 'shippingShort', 'Free worldwide shipping $500+')}
+            </span>
+          </div>
+          {/* Center: announcement (only slot on mobile) */}
+          <div className="flex-1 md:flex-initial md:text-center overflow-hidden">
+            <div ref={announcementRef} className="whitespace-nowrap tracking-wide font-medium">
+              {t('header', 'announcement',
+                'Free shipping on orders over $100  ·  CE & ISO 13485 certified instruments  ·  Lifetime warranty on all products')}
+            </div>
+          </div>
+          {/* Right: certs */}
+          <div className="hidden md:flex items-center gap-4 opacity-85 font-mono tracking-widest2 uppercase text-[10px]">
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3 w-3" /> ISO 13485
+            </span>
+            <span className="opacity-40">|</span>
+            <span>CE Marked</span>
           </div>
         </div>
       </div>
 
-      {/* ── Sticky header ───────────────────────────────────────── */}
+      {/* ═══ MAIN HEADER ═══ */}
       <header
-        className={`sticky top-0 z-[60] border-b transition-all duration-500 ${
+        className={`sticky top-0 z-[60] bg-surface border-b transition-all duration-500 ease-premium ${
           scrolled
-            ? 'bg-ivory/95 backdrop-blur-md shadow-soft border-walnut/10'
-            : 'bg-ivory border-walnut/8'
+            ? 'border-line shadow-soft'
+            : 'border-transparent'
         }`}
         onMouseLeave={() => setMegaOpen(false)}
       >
         <div
-          className={`container-editorial flex items-center justify-between transition-all duration-500 ${
-            scrolled ? 'h-16' : 'h-20'
+          className={`container-editorial grid items-center gap-6 transition-all duration-500 ease-premium ${
+            scrolled ? 'h-[70px]' : 'h-[88px]'
           }`}
+          style={{ gridTemplateColumns: 'auto 1fr auto' }}
         >
-          {/* Mobile hamburger */}
-          <button
-            className="grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
 
-          {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium tracking-wide text-walnut">
-            {/* Shop dropdown trigger */}
+          {/* ─── Left: Logo + Mobile hamburger ─── */}
+          <div className="flex items-center gap-3">
             <button
-              className={`relative flex items-center gap-1 py-2 transition hover:text-copper ${megaOpen ? 'text-copper' : ''}`}
+              className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Logo />
+          </div>
+
+          {/* ─── Center: Desktop nav ─── */}
+          <nav
+            className="hidden lg:flex items-center justify-center gap-10 text-[13.5px] font-medium text-ink"
+            aria-label="Primary"
+          >
+            <button
+              className={`relative flex items-center gap-1 py-2 transition-colors ${
+                megaOpen ? 'text-accent' : 'hover:text-accent'
+              }`}
               onMouseEnter={() => setMegaOpen(true)}
               aria-expanded={megaOpen}
               aria-haspopup="true"
             >
               Shop
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-300 ${megaOpen ? 'rotate-180' : ''}`}
-              />
-              {/* animated underline */}
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${megaOpen ? 'rotate-180' : ''}`} />
               <motion.span
-                className="absolute bottom-0 left-0 h-px w-full bg-copper origin-left"
+                className="absolute bottom-0 left-0 h-px w-full bg-accent origin-left"
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: megaOpen ? 1 : 0 }}
                 transition={{ duration: 0.3 }}
@@ -222,33 +274,18 @@ export default function Header() {
             ))}
           </nav>
 
-          {/* Logo */}
-          <Link
-            to="/"
-            className="font-display text-2xl sm:text-[26px] font-semibold tracking-wide text-walnut lg:absolute lg:left-1/2 lg:-translate-x-1/2"
-          >
-            Surgi<span className="text-copper">Pro</span>
-          </Link>
-
-          {/* Icon group */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <Link
-              to="/account"
-              className="hidden sm:grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
-              aria-label="Account"
-            >
-              <User className="h-[18px] w-[18px]" />
-            </Link>
+          {/* ─── Right: Icon group ─── */}
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <button
               onClick={() => setSearchOpen(true)}
-              className="grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt hover:text-accent"
               aria-label="Search products"
             >
               <Search className="h-[18px] w-[18px]" />
             </button>
             <button
               onClick={toggleTheme}
-              className="grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt hover:text-accent"
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
               title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
             >
@@ -257,15 +294,22 @@ export default function Header() {
                 : <Sun  className="h-[18px] w-[18px]" />}
             </button>
             <Link
+              to="/account"
+              className="hidden sm:grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt hover:text-accent"
+              aria-label="Account"
+            >
+              <User className="h-[18px] w-[18px]" />
+            </Link>
+            <Link
               to="/wishlist"
-              className="grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt hover:text-accent"
               aria-label="Wishlist"
             >
               <Heart className="h-[18px] w-[18px]" />
             </Link>
             <button
               onClick={openCart}
-              className="relative grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
+              className="relative grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt hover:text-accent"
               aria-label={`Open cart, ${count} items`}
             >
               <ShoppingBag className="h-[18px] w-[18px]" />
@@ -274,7 +318,7 @@ export default function Header() {
           </div>
         </div>
 
-        {/* ── Mega menu ─────────────────────────────────────────── */}
+        {/* ═══ MEGA MENU ═══ */}
         <AnimatePresence>
           {megaOpen && (
             <motion.div
@@ -286,8 +330,8 @@ export default function Header() {
               onMouseEnter={() => setMegaOpen(true)}
               onMouseLeave={() => setMegaOpen(false)}
             >
-              <div className="border-t border-walnut/10 bg-ivory shadow-lifted">
-                <div className="container-editorial grid grid-cols-[1fr_1fr_300px] gap-10 py-10">
+              <div className="border-t border-line bg-surface shadow-lifted">
+                <div className="container-editorial grid gap-12 py-12" style={{ gridTemplateColumns: '1fr 1fr 360px' }}>
 
                   {SHOP_MENU.map((group, gi) => (
                     <motion.div
@@ -297,8 +341,8 @@ export default function Header() {
                       initial="hidden"
                       animate="visible"
                     >
-                      <p className="eyebrow text-copper">{group.label}</p>
-                      <ul className="mt-5 space-y-3">
+                      <p className="eyebrow-plain">{group.label}</p>
+                      <ul className="mt-6 space-y-4">
                         {group.items.map((item, ii) => (
                           <motion.li
                             key={item.label}
@@ -310,17 +354,17 @@ export default function Header() {
                             <Link
                               to={item.to}
                               onClick={() => setMegaOpen(false)}
-                              className="group/item flex items-start justify-between gap-2"
+                              className="group/item flex items-start justify-between gap-3"
                             >
                               <div>
-                                <span className="font-display text-lg text-walnut transition group-hover/item:text-copper">
+                                <span className="font-display text-[18px] text-ink leading-tight transition group-hover/item:text-accent">
                                   {item.label}
                                 </span>
-                                <span className="block text-xs text-charcoal/50 mt-0.5">
+                                <span className="block text-[12.5px] text-muted mt-0.5">
                                   {item.note}
                                 </span>
                               </div>
-                              <ArrowUpRight className="h-3.5 w-3.5 mt-1.5 text-walnut/30 opacity-0 transition group-hover/item:opacity-100 group-hover/item:text-copper" />
+                              <ArrowUpRight className="h-4 w-4 mt-1.5 text-subtle opacity-0 transition-all group-hover/item:opacity-100 group-hover/item:text-accent group-hover/item:translate-x-0.5" />
                             </Link>
                           </motion.li>
                         ))}
@@ -338,21 +382,24 @@ export default function Header() {
                     <Link
                       to="/collections"
                       onClick={() => setMegaOpen(false)}
-                      className="group relative block overflow-hidden rounded-xl2 h-full min-h-[220px]"
+                      className="group relative block overflow-hidden rounded-xl2 h-full min-h-[260px] surgical-img-adjust"
                     >
                       <img
-                        src={t('megaMenu', 'featuredImage', 'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=800&auto=format')}
+                        src={t('megaMenu', 'featuredImage', 'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=800&auto=format&fit=crop&q=80')}
                         alt={t('megaMenu', 'featuredAlt', 'Featured collection')}
                         className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
                         loading="lazy"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-charcoal/70 via-transparent" />
-                      <div className="absolute bottom-5 left-5 text-ivory">
-                        <p className="eyebrow-plain" style={{ color: 'rgb(var(--rgb-accent-hover))' }}>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      <div className="absolute inset-x-5 bottom-5 text-white">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 backdrop-blur-sm px-3 py-1 text-[10px] font-mono uppercase tracking-widest2">
                           {t('megaMenu', 'featuredEyebrow', 'Featured')}
-                        </p>
-                        <p className="font-display text-xl mt-1 text-white">
+                        </span>
+                        <p className="mt-3 font-display text-xl leading-tight text-white">
                           {t('megaMenu', 'featuredTitle', 'General Surgery Collection')}
+                        </p>
+                        <p className="mt-1 text-[13px] text-white/75 leading-snug">
+                          {t('megaMenu', 'featuredSubtitle', 'The essentials every OR relies on.')}
                         </p>
                       </div>
                     </Link>
@@ -365,10 +412,10 @@ export default function Header() {
         </AnimatePresence>
       </header>
 
-      {/* ── Search overlay ───────────────────────────────────────── */}
+      {/* ═══ SEARCH OVERLAY ═══ */}
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
 
-      {/* ── Mega menu dim backdrop (outside header so it covers full page) ── */}
+      {/* ═══ MEGA MENU BACKDROP ═══ */}
       <AnimatePresence>
         {megaOpen && (
           <motion.div
@@ -376,55 +423,46 @@ export default function Header() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 top-[calc(var(--header-h,112px))] z-[55] bg-charcoal/30 backdrop-blur-[1px]"
+            className="fixed inset-0 z-[55] bg-ink/30 backdrop-blur-[1px]"
+            style={{ top: 'calc(var(--header-h, 124px))' }}
             onClick={() => setMegaOpen(false)}
             aria-hidden
           />
         )}
       </AnimatePresence>
 
-      {/* ── Mobile nav drawer ────────────────────────────────────── */}
+      {/* ═══ MOBILE DRAWER ═══ */}
       <AnimatePresence>
         {mobileOpen && (
           <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true">
-            {/* Backdrop */}
             <motion.button
               variants={backdropVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-0 bg-charcoal/50 cursor-default"
+              className="absolute inset-0 bg-ink/55 cursor-default"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
             />
 
-            {/* Drawer */}
             <motion.nav
               variants={mobileDrawerVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-ivory shadow-lifted"
+              className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-surface shadow-dramatic"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-6 py-5 border-b border-walnut/10">
-                <Link
-                  to="/"
-                  onClick={() => setMobileOpen(false)}
-                  className="font-display text-xl font-semibold text-walnut"
-                >
-                  Surgi<span className="text-copper">Pro</span>
-                </Link>
+              <div className="flex items-center justify-between px-6 py-5 border-b border-line">
+                <Logo onClick={() => setMobileOpen(false)} />
                 <button
                   onClick={() => setMobileOpen(false)}
-                  className="grid h-10 w-10 place-items-center rounded-full hover:bg-cream text-walnut"
+                  className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface-alt text-ink"
                   aria-label="Close menu"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Links */}
               <div className="flex-1 overflow-y-auto px-6 py-6">
                 {MOBILE_LINKS.map((item, i) => (
                   <motion.div
@@ -437,19 +475,22 @@ export default function Header() {
                     <Link
                       to={item.to}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-between border-b border-walnut/8 py-4 font-display text-2xl text-walnut hover:text-copper transition-colors"
+                      className="flex items-center justify-between border-b border-line py-4 font-display text-[24px] text-ink hover:text-accent transition-colors"
                     >
                       {item.label}
-                      <ArrowUpRight className="h-4 w-4 text-walnut/30" />
+                      <ArrowUpRight className="h-4 w-4 text-subtle" />
                     </Link>
                   </motion.div>
                 ))}
               </div>
 
-              {/* Footer */}
-              <div className="border-t border-walnut/10 px-6 py-5 text-sm text-charcoal/55">
-                {t('mobileNav', 'footerText', 'Precision surgical instruments.')}{' '}
-                <span className="text-copper font-medium">{t('mobileNav', 'footerAccent', 'Est. 2014')}</span>
+              <div className="border-t border-line px-6 py-5">
+                <p className="text-[13px] text-muted">
+                  {t('mobileNav', 'footerText', 'Precision surgical instruments.')}
+                </p>
+                <p className="mt-1 font-mono text-[11px] uppercase tracking-widest2 text-accent">
+                  {t('mobileNav', 'footerAccent', 'Est. 2014  ·  ISO 13485')}
+                </p>
               </div>
             </motion.nav>
           </div>
@@ -459,7 +500,7 @@ export default function Header() {
   );
 }
 
-/* ─── NavLink with animated underline ───────────────────────────── */
+/* ─── Nav link with animated underline ──────────────────────────────── */
 function NavLink({
   to, label, active, onMouseEnter,
 }: {
@@ -475,11 +516,11 @@ function NavLink({
       to={to}
       onMouseEnter={() => { setHovered(true); onMouseEnter?.(); }}
       onMouseLeave={() => setHovered(false)}
-      className={`relative py-2 transition-colors duration-200 ${active ? 'text-copper' : 'hover:text-copper'}`}
+      className={`relative py-2 transition-colors duration-200 ${active ? 'text-accent' : 'hover:text-accent'}`}
     >
       {label}
       <motion.span
-        className="absolute bottom-0 left-0 h-px w-full bg-copper origin-left"
+        className="absolute bottom-0 left-0 h-px w-full bg-accent origin-left"
         initial={{ scaleX: 0 }}
         animate={{ scaleX: hovered || active ? 1 : 0 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}

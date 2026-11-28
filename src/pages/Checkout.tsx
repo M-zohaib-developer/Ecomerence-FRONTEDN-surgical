@@ -95,19 +95,19 @@ export default function Checkout() {
           initial={reduced ? false : { scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-          className="grid h-20 w-20 place-items-center rounded-full bg-forest"
+          className="grid h-20 w-20 place-items-center rounded-full bg-accent"
         >
-          <CheckCircle2 className="h-10 w-10 text-ivory" />
+          <CheckCircle2 className="h-10 w-10 text-white" />
         </motion.span>
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: EASE_OUT }}
         >
-          <h1 className="mt-6 font-display text-4xl font-medium text-walnut">Thank you.</h1>
-          <p className="mt-3 max-w-sm text-charcoal/60">
+          <h1 className="mt-6 font-display text-4xl font-medium text-ink">Thank you.</h1>
+          <p className="mt-3 max-w-sm text-muted">
             Your order{' '}
-            <span className="font-medium text-walnut">
+            <span className="font-medium text-ink">
               #{orderId.slice(0, 8).toUpperCase()}
             </span>{' '}
             is confirmed. Our makers have been notified — you'll receive a shipping note by email.
@@ -124,8 +124,8 @@ export default function Checkout() {
   if (lines.length === 0) {
     return (
       <section className="container-editorial py-24 text-center">
-        <h1 className="font-display text-3xl text-walnut">Nothing to check out</h1>
-        <p className="mt-3 text-charcoal/60">Add a piece to your cart first.</p>
+        <h1 className="font-display text-3xl text-ink">Nothing to check out</h1>
+        <p className="mt-3 text-muted">Add a piece to your cart first.</p>
         <Link to="/shop" className="btn-primary mt-6">Explore the Shop</Link>
       </section>
     );
@@ -133,8 +133,8 @@ export default function Checkout() {
 
   return (
     <section ref={pageRef} className="container-editorial py-14 lg:py-20">
-      <p className="page-line eyebrow text-copper">Almost There</p>
-      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+      <p className="page-line eyebrow text-accent">Almost There</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
         Checkout
       </h1>
 
@@ -142,38 +142,38 @@ export default function Checkout() {
         <form onSubmit={submit} noValidate className="space-y-6">
 
           <fieldset className="card-surface space-y-4 p-7">
-            <legend className="eyebrow px-1 text-copper">Contact</legend>
+            <legend className="eyebrow px-1 text-accent">Contact</legend>
             <div>
-              <label htmlFor="co-email" className="mb-1.5 block text-sm text-charcoal/70">Email</label>
+              <label htmlFor="co-email" className="mb-1.5 block text-sm text-ink">Email</label>
               <input id="co-email" type="email" className="input-field" value={form.email} onChange={set('email')} autoComplete="email" />
             </div>
             <div>
-              <label htmlFor="co-phone" className="mb-1.5 block text-sm text-charcoal/70">Phone (optional)</label>
+              <label htmlFor="co-phone" className="mb-1.5 block text-sm text-ink">Phone (optional)</label>
               <input id="co-phone" type="tel" className="input-field" value={form.phone} onChange={set('phone')} autoComplete="tel" />
             </div>
           </fieldset>
 
           <fieldset className="card-surface space-y-4 p-7">
-            <legend className="eyebrow px-1 text-copper">Delivery Address</legend>
+            <legend className="eyebrow px-1 text-accent">Delivery Address</legend>
             <div>
-              <label htmlFor="co-name" className="mb-1.5 block text-sm text-charcoal/70">Full Name</label>
+              <label htmlFor="co-name" className="mb-1.5 block text-sm text-ink">Full Name</label>
               <input id="co-name" className="input-field" value={form.fullName} onChange={set('fullName')} autoComplete="name" />
             </div>
             <div>
-              <label htmlFor="co-address" className="mb-1.5 block text-sm text-charcoal/70">Street Address</label>
+              <label htmlFor="co-address" className="mb-1.5 block text-sm text-ink">Street Address</label>
               <input id="co-address" className="input-field" value={form.address} onChange={set('address')} autoComplete="street-address" />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label htmlFor="co-city" className="mb-1.5 block text-sm text-charcoal/70">City</label>
+                <label htmlFor="co-city" className="mb-1.5 block text-sm text-ink">City</label>
                 <input id="co-city" className="input-field" value={form.city} onChange={set('city')} autoComplete="address-level2" />
               </div>
               <div>
-                <label htmlFor="co-zip" className="mb-1.5 block text-sm text-charcoal/70">Postal Code</label>
+                <label htmlFor="co-zip" className="mb-1.5 block text-sm text-ink">Postal Code</label>
                 <input id="co-zip" className="input-field" value={form.postalCode} onChange={set('postalCode')} autoComplete="postal-code" />
               </div>
               <div>
-                <label htmlFor="co-country" className="mb-1.5 block text-sm text-charcoal/70">Country</label>
+                <label htmlFor="co-country" className="mb-1.5 block text-sm text-ink">Country</label>
                 <select id="co-country" className="input-field" value={form.country} onChange={set('country')}>
                   {['Germany','Austria','Switzerland','Netherlands','Denmark','Sweden','France','Ireland'].map((c) => (
                     <option key={c}>{c}</option>
@@ -184,8 +184,8 @@ export default function Checkout() {
           </fieldset>
 
           <fieldset className="card-surface p-7">
-            <legend className="eyebrow px-1 text-copper">Payment</legend>
-            <p className="mt-2 text-sm text-charcoal/60">
+            <legend className="eyebrow px-1 text-accent">Payment</legend>
+            <p className="mt-2 text-sm text-muted">
               This storefront is a design preview — payment is collected on delivery or by invoice.
             </p>
           </fieldset>
@@ -198,7 +198,7 @@ export default function Checkout() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
-                className="rounded-xl border border-copper/40 bg-copper/10 px-4 py-3 text-sm text-copper-dark"
+                className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent-hover"
               >
                 {error}
               </motion.p>
@@ -214,28 +214,28 @@ export default function Checkout() {
         </form>
 
         {/* Order summary */}
-        <aside className="h-fit rounded-xl2 border border-walnut/10 bg-white p-7 shadow-soft lg:sticky lg:top-28">
-          <h2 className="font-display text-2xl text-walnut">Your Order</h2>
+        <aside className="h-fit rounded-xl2 border border-line bg-surface p-7 shadow-soft lg:sticky lg:top-28">
+          <h2 className="font-display text-2xl text-ink">Your Order</h2>
           <ul className="mt-5 space-y-4">
             {lines.map((l) => (
               <li key={l.id} className="flex justify-between gap-3 text-sm">
-                <span className="text-charcoal/70">{l.quantity} × {l.product.name}</span>
+                <span className="text-ink">{l.quantity} × {l.product.name}</span>
                 <span className="shrink-0 font-medium">{formatPrice(l.product.price * l.quantity)}</span>
               </li>
             ))}
           </ul>
-          <dl className="mt-5 space-y-3 border-t border-walnut/10 pt-4 text-sm">
+          <dl className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-charcoal/60">Subtotal</dt>
+              <dt className="text-muted">Subtotal</dt>
               <dd className="font-medium">{formatPrice(subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-charcoal/60">Shipping</dt>
+              <dt className="text-muted">Shipping</dt>
               <dd className="font-medium">{shipping === 0 ? 'Free' : formatPrice(shipping)}</dd>
             </div>
-            <div className="flex justify-between border-t border-walnut/10 pt-3 text-base">
+            <div className="flex justify-between border-t border-line pt-3 text-base">
               <dt className="font-medium">Total</dt>
-              <dd className="font-display text-xl text-walnut">{formatPrice(subtotal + shipping)}</dd>
+              <dd className="font-display text-xl text-ink">{formatPrice(subtotal + shipping)}</dd>
             </div>
           </dl>
         </aside>
