@@ -165,7 +165,7 @@ function CollectionRow({
   return (
     <section
       ref={rowRef}
-      className={ci % 2 === 1 ? 'bg-cream' : 'bg-ivory'}
+      className={ci % 2 === 1 ? 'bg-surface-alt' : 'bg-surface'}
     >
       <div className="container-editorial grid gap-10 py-16 lg:grid-cols-[1fr_1.2fr] lg:gap-16 lg:py-20">
 
@@ -186,11 +186,11 @@ function CollectionRow({
         {/* Text + products */}
         <div>
           <div ref={textRef} className="flex flex-col gap-0">
-            <p className="eyebrow text-copper">0{ci + 1}</p>
-            <h2 className="mt-3 font-display text-3xl font-medium text-walnut sm:text-4xl">
+            <p className="eyebrow text-accent">0{ci + 1}</p>
+            <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
               {col.name}
             </h2>
-            <p className="mt-3 max-w-md text-charcoal/65">{col.note}</p>
+            <p className="mt-3 max-w-md text-muted">{col.note}</p>
           </div>
 
           {items.length > 0 ? (

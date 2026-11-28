@@ -78,11 +78,11 @@ export default function LifestyleGallery() {
   }, [reduced]);
 
   return (
-    <section ref={sectionRef} className="bg-cream py-20 lg:py-28">
+    <section ref={sectionRef} className="bg-surface-alt py-20 lg:py-28">
       <div className="container-editorial">
         <div ref={headingRef} className="max-w-2xl">
-          <p className="eyebrow text-copper">{t('gallery', 'eyebrow', 'In the OR')}</p>
-          <h2 className="mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+          <p className="eyebrow text-accent">{t('gallery', 'eyebrow', 'In the OR')}</p>
+          <h2 className="mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
             {t('gallery', 'title', 'SurgiPro, trusted daily.')}
           </h2>
         </div>

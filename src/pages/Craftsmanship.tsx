@@ -101,17 +101,17 @@ export default function Craftsmanship() {
       <section ref={stepsRef} className="container-editorial py-20 lg:py-28">
         <div className="grid gap-x-14 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {STEPS.map((s) => (
-            <article key={s.n} className="step-card border-t-2 border-copper/40 pt-6">
-              <p className="font-display text-5xl text-copper/60">{s.n}</p>
-              <h2 className="mt-4 font-display text-2xl text-walnut">{s.title}</h2>
-              <p className="mt-3 text-sm leading-relaxed text-charcoal/65">{s.text}</p>
+            <article key={s.n} className="step-card border-t-2 border-accent/40 pt-6">
+              <p className="font-display text-5xl text-accent/60">{s.n}</p>
+              <h2 className="mt-4 font-display text-2xl text-ink">{s.title}</h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">{s.text}</p>
             </article>
           ))}
         </div>
       </section>
 
       {/* Workshop visit */}
-      <section ref={workshopRef} className="bg-cream py-20 lg:py-28">
+      <section ref={workshopRef} className="bg-surface-alt py-20 lg:py-28">
         <div className="container-editorial grid items-center gap-12 lg:grid-cols-2">
           <div className="clip-img overflow-hidden rounded-xl2">
             <img
@@ -122,14 +122,14 @@ export default function Craftsmanship() {
             />
           </div>
           <div>
-            <p className="workshop-line eyebrow text-copper">{t('workshop', 'eyebrow', 'Our Facility')}</p>
-            <h2 className="workshop-line mt-3 font-display text-3xl font-medium text-walnut sm:text-4xl">
+            <p className="workshop-line eyebrow text-accent">{t('workshop', 'eyebrow', 'Our Facility')}</p>
+            <h2 className="workshop-line mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
               {t('workshop', 'title', 'Visit our manufacturing facility.')}
             </h2>
-            <p className="workshop-line mt-5 leading-relaxed text-charcoal/65">
+            <p className="workshop-line mt-5 leading-relaxed text-muted">
               {t('workshop', 'text', 'We welcome healthcare professionals and distributors to tour our facility. See the forging, grinding, and quality testing processes firsthand.')}
             </p>
-            <p className="workshop-line mt-4 text-sm text-charcoal/50">
+            <p className="workshop-line mt-4 text-sm text-muted">
               {t('workshop', 'address', 'Industrial Area, Sialkot, Pakistan')}
             </p>
           </div>

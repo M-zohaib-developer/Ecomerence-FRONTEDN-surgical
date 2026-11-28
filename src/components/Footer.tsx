@@ -1,52 +1,63 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Instagram, Facebook, Youtube, Mail, ArrowRight, X, Check } from 'lucide-react';
+import {
+  ArrowRight, Check, Facebook, Instagram, Linkedin, Mail, MapPin,
+  Phone, ShieldCheck, Youtube,
+} from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useContent } from '@/lib/useContent';
 
+/* ── Nav structure (component-level — stable nav, not editable copy) ── */
 const COLUMNS = [
-  { title: 'SHOP', links: [
-    { label: 'All Products', to: '/shop' },
-    { label: 'Collections',  to: '/collections' },
-    { label: 'Wishlist',     to: '/wishlist' },
-    { label: 'Cart',         to: '/cart' },
-  ]},
-  { title: 'COMPANY', links: [
-    { label: 'About Us',      to: '/about' },
-    { label: 'Craftsmanship', to: '/craftsmanship' },
-    { label: 'Contact',       to: '/contact' },
-    { label: 'FAQ',           to: '/faq' },
-  ]},
-  { title: 'ACCOUNT', links: [
-    { label: 'My Account',    to: '/account' },
-    { label: 'Order History', to: '/orders' },
-    { label: 'Checkout',      to: '/checkout' },
-    { label: 'Login',         to: '/login' },
-  ]},
+  {
+    title: 'Shop',
+    links: [
+      { label: 'All Instruments',   to: '/shop' },
+      { label: 'Scissors & Shears', to: '/shop?category=Scissors+%26+Shears' },
+      { label: 'Forceps & Clamps',  to: '/shop?category=Forceps+%26+Clamps' },
+      { label: 'Retractors',        to: '/shop?category=Retractors' },
+      { label: 'Needle Holders',    to: '/shop?category=Needle+Holders' },
+      { label: 'Collections',       to: '/collections' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About SurgiPro',   to: '/about' },
+      { label: 'Our Craftsmanship', to: '/craftsmanship' },
+      { label: 'Certifications',   to: '/craftsmanship' },
+      { label: 'Contact',          to: '/contact' },
+      { label: 'FAQ',              to: '/faq' },
+    ],
+  },
+  {
+    title: 'Support',
+    links: [
+      { label: 'My Account',       to: '/account' },
+      { label: 'Order History',    to: '/orders' },
+      { label: 'Wishlist',         to: '/wishlist' },
+      { label: 'Shipping & Returns', to: '/faq' },
+      { label: 'Sign In',          to: '/login' },
+    ],
+  },
 ] as const;
-
-function PinterestIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M12 2C6.477 2 2 6.477 2 12c0 4.236 2.636 7.855 6.356 9.312-.088-.791-.167-2.005.035-2.868.181-.78 1.172-4.97 1.172-4.97s-.299-.598-.299-1.482c0-1.388.806-2.428 1.808-2.428.853 0 1.267.641 1.267 1.408 0 .858-.546 2.141-.828 3.329-.236.995.499 1.806 1.476 1.806 1.772 0 3.137-1.868 3.137-4.567 0-2.388-1.717-4.058-4.165-4.058-2.837 0-4.502 2.128-4.502 4.328 0 .857.33 1.776.741 2.279a.3.3 0 0 1 .07.286c-.076.311-.244.995-.277 1.134-.044.183-.146.222-.338.134-1.249-.581-2.03-2.407-2.03-3.874 0-3.154 2.292-6.052 6.608-6.052 3.469 0 6.165 2.473 6.165 5.776 0 3.447-2.173 6.22-5.19 6.22-1.013 0-1.966-.527-2.292-1.148l-.623 2.378c-.226.869-.835 1.958-1.244 2.621.937.29 1.931.446 2.962.446 5.523 0 10-4.477 10-10S17.523 2 12 2z" />
-    </svg>
-  );
-}
 
 const SOCIALS = [
-  { icon: (s: number) => <Instagram size={s} />,     label: 'Instagram' },
-  { icon: (s: number) => <Facebook size={s} />,      label: 'Facebook' },
-  { icon: (s: number) => <PinterestIcon size={s} />, label: 'Pinterest' },
-  { icon: (s: number) => <Youtube size={s} />,       label: 'YouTube' },
-  { icon: (s: number) => <X size={s} />,             label: 'X / Twitter' },
+  { icon: Instagram, label: 'Instagram', key: 'instagram' },
+  { icon: Facebook,  label: 'Facebook',  key: 'facebook' },
+  { icon: Linkedin,  label: 'LinkedIn',  key: 'linkedin' },
+  { icon: Youtube,   label: 'YouTube',   key: 'youtube' },
 ] as const;
+
+const CERTS = ['ISO 13485', 'CE Marked', 'FDA Registered', 'GMP Compliant'] as const;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
+/* ═════════════════════════════════════════════════════════════════ */
 export default function Footer() {
-  const { t } = useContent('global');
+  const { t }                   = useContent('global');
   const [email, setEmail]       = useState('');
   const [subState, setSubState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const { toast }               = useToast();
@@ -65,87 +76,190 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative overflow-hidden bg-[#1C0E07] text-[#F5EBDD]">
-      <div className="pointer-events-none absolute inset-0 opacity-[0.18]">
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="absolute bottom-0 h-full w-full" fill="none" aria-hidden>
-          {Array.from({ length: 14 }).map((_, i) => (
-            <path key={i} d={`M -100 ${240 + i * 9} C 260 ${95 + i * 8}, 460 ${370 + i * 5}, 860 ${210 + i * 8} S 1310 ${95 + i * 10}, 1560 ${170 + i * 8}`} stroke="#C77D4F" strokeWidth="1" />
-          ))}
-        </svg>
-        <svg viewBox="0 0 400 400" className="absolute -bottom-24 -right-24 h-[380px] w-[380px] opacity-60" fill="none" aria-hidden>
-          {Array.from({ length: 10 }).map((_, i) => (<circle key={i} cx="300" cy="300" r={60 + i * 22} stroke="#C77D4F" strokeWidth="1" />))}
-        </svg>
-      </div>
+    <footer
+      className="relative overflow-hidden"
+      style={{ background: 'rgb(var(--rgb-footer))', color: 'rgb(255 255 255 / 0.7)' }}
+    >
+      {/* Subtle accent glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(1200px 400px at 20% 100%, rgb(var(--rgb-accent) / 0.08), transparent 55%), ' +
+            'radial-gradient(900px 400px at 85% 0%, rgb(var(--rgb-primary-hover) / 0.1), transparent 60%)',
+        }}
+      />
 
-      <div className="relative mx-auto max-w-[1600px] px-6 py-20 md:px-12 lg:px-20">
-        <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-3">
-            <Link to="/" className="inline-block">
-              <h2 className="font-display text-6xl font-semibold tracking-tight text-[#F5EBDD] md:text-7xl">
-                Surgi<span className="text-[#C77D4F]">Pro</span>
-              </h2>
+      <div className="relative container-editorial py-20">
+
+        {/* ═══ MAIN GRID (brand / shop / company / support / newsletter) ═══ */}
+        <div className="grid gap-12 lg:grid-cols-12">
+
+          {/* ── Brand column ── */}
+          <div className="lg:col-span-4">
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-on-accent font-semibold text-[16px]" aria-hidden>
+                SP
+              </span>
+              <span className="font-display text-[28px] font-semibold tracking-tightest text-white leading-none">
+                Surgi<span className="text-accent">Pro</span>
+              </span>
             </Link>
-            <p className="mt-6 max-w-[260px] text-sm leading-7 text-[#C5B5A5]">
-              {t('footer', 'tagline', 'Professional surgical instruments crafted from premium stainless steel. Precision-ground, rigorously tested, trusted worldwide.')}
+
+            <p className="mt-6 max-w-[380px] text-[14px] leading-7 text-white/60">
+              {t('footer', 'tagline',
+                'German-grade stainless steel surgical instruments, precision-forged and tested to ISO 13485. Trusted by surgeons in over 40 countries.')}
             </p>
-            <Link to="/about" className="group mt-8 inline-flex items-center gap-3 rounded-full border border-[#C77D4F] px-6 py-3 text-sm font-medium text-[#D99060] transition-all duration-300 hover:bg-[#C77D4F] hover:text-white">
-              Explore Our Story
-              <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
+
+            {/* Contact strip */}
+            <ul className="mt-8 space-y-3 text-[13.5px]">
+              <li className="flex items-start gap-3">
+                <MapPin className="h-4 w-4 mt-0.5 text-accent shrink-0" />
+                <span className="text-white/70">{t('footer', 'address', 'Industrial Area, Sialkot 51310, Pakistan')}</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-accent shrink-0" />
+                <a href="tel:+92521234567" className="text-white/70 hover:text-white transition-colors">
+                  {t('footer', 'phone', '+92 52 123 4567')}
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-accent shrink-0" />
+                <a href="mailto:info@surgipro.com" className="text-white/70 hover:text-white transition-colors">
+                  {t('footer', 'email', 'info@surgipro.com')}
+                </a>
+              </li>
+            </ul>
+
+            {/* Cert pills */}
+            <div className="mt-8 flex flex-wrap gap-2">
+              {CERTS.map((c) => (
+                <span
+                  key={c}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-white/75"
+                >
+                  <ShieldCheck className="h-3 w-3 text-accent" />
+                  {c}
+                </span>
+              ))}
+            </div>
           </div>
 
+          {/* ── Nav columns ── */}
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title} className="lg:col-span-2">
-              <h3 className="mb-5 text-[11px] font-semibold tracking-[0.22em] text-[#C77D4F]">{col.title}</h3>
-              <div className="mb-7 h-px w-8 bg-[#C77D4F]/50" />
-              <ul className="space-y-4">
+              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest2 text-accent mb-5">
+                {col.title}
+              </h3>
+              <ul className="space-y-3">
                 {col.links.map((link) => (
-                  <li key={link.label}><Link to={link.to} className="text-sm text-[#D4C7B9] transition-colors duration-300 hover:text-[#C77D4F]">{link.label}</Link></li>
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="inline-flex items-center gap-1.5 text-[13.5px] text-white/65 hover:text-white transition-colors duration-200"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </nav>
           ))}
 
-          <div className="lg:col-span-3">
-            <div className="rounded-[24px] border border-white/10 bg-white/[0.045] p-7 md:p-8">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#C77D4F]"><Mail size={20} className="text-white" /></div>
-              <h3 className="font-display text-2xl font-medium text-[#F5EBDD]">Stay in the loop</h3>
-              <p className="mt-2 text-sm leading-6 text-[#C5B5A5]">Get updates on new products, special offers and more.</p>
+          {/* ── Newsletter ── */}
+          <div className="lg:col-span-2">
+            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest2 text-accent mb-5">
+              Newsletter
+            </h3>
+            <p className="text-[13.5px] text-white/60 leading-6">
+              {t('footer', 'newsletterText', 'Monthly updates — new instruments, technique guides, offers.')}
+            </p>
 
-              <AnimatePresence mode="wait">
-                {subState === 'done' ? (
-                  <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: EASE_OUT }} className="mt-6 flex items-center gap-3 rounded-2xl border border-[#C77D4F]/30 bg-[#C77D4F]/10 px-4 py-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#C77D4F]"><Check size={14} className="text-white" /></span>
-                    <p className="text-sm text-[#D4C7B9]">You're on the list — welcome!</p>
-                  </motion.div>
-                ) : (
-                  <motion.form key="form" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={handleSubscribe} noValidate className="mt-6 flex flex-col gap-3 sm:flex-row">
-                    <label htmlFor="footer-email" className="sr-only">Email address</label>
-                    <input id="footer-email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setSubState('idle'); }} placeholder="Your email address" className="min-w-0 flex-1 rounded-full border border-white/20 bg-transparent px-5 py-3.5 text-sm text-white outline-none placeholder:text-[#A99788] transition focus:border-[#C77D4F] focus:ring-2 focus:ring-[#C77D4F]/20" />
-                    <button type="submit" disabled={subState === 'busy'} className="flex shrink-0 items-center justify-center rounded-full bg-[#C77D4F] px-6 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#D99060] disabled:opacity-60">
-                      {subState === 'busy' ? <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : 'Subscribe'}
-                    </button>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-              {subState === 'error' && (<p className="mt-2 text-xs text-[#C77D4F]" role="alert">Please enter a valid email address.</p>)}
-            </div>
+            <AnimatePresence mode="wait">
+              {subState === 'done' ? (
+                <motion.div
+                  key="success"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.4, ease: EASE_OUT }}
+                  className="mt-5 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3"
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent">
+                    <Check size={13} className="text-on-accent" />
+                  </span>
+                  <p className="text-[12.5px] text-white/80">You're on the list.</p>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="form"
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onSubmit={handleSubscribe}
+                  noValidate
+                  className="mt-5 flex flex-col gap-2"
+                >
+                  <label htmlFor="footer-email" className="sr-only">Email address</label>
+                  <input
+                    id="footer-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => { setEmail(e.target.value); setSubState('idle'); }}
+                    placeholder="your@hospital.com"
+                    className="w-full rounded-full border border-white/15 bg-white/[0.04] px-4 py-3 text-[13px] text-white outline-none placeholder:text-white/35 transition focus:border-accent focus:ring-2 focus:ring-accent/25"
+                  />
+                  <button
+                    type="submit"
+                    disabled={subState === 'busy'}
+                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[13px] font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    {subState === 'busy' ? (
+                      <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-on-accent animate-spin" />
+                    ) : (
+                      <>
+                        Subscribe
+                        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+                      </>
+                    )}
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+            {subState === 'error' && (
+              <p className="mt-2 text-[11.5px] text-[rgb(var(--rgb-sale))]" role="alert">
+                Please enter a valid email address.
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="my-12 border-t border-white/[0.12]" />
+        {/* ═══ BOTTOM BAR ═══ */}
+        <div className="mt-16 pt-8 border-t border-white/10 flex flex-col-reverse gap-6 md:flex-row items-center justify-between">
+          <p className="text-[12px] text-white/45">
+            &copy; {new Date().getFullYear()} SurgiPro Instruments. {t('footer', 'copy', 'Precision crafted. Surgeon approved.')}
+          </p>
 
-        <div className="flex flex-col items-center justify-between gap-8 md:flex-row">
-          <p className="text-xs text-[#A99788]">&copy; {new Date().getFullYear()} SurgiPro. All rights reserved.</p>
-          <div className="flex items-center gap-3">
-            {SOCIALS.map(({ icon, label }) => (
-              <a key={label} href="#" aria-label={label} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-[#D4C7B9] transition-all duration-300 hover:border-[#C77D4F] hover:bg-[#C77D4F] hover:text-white">{icon(17)}</a>
+          <div className="flex items-center gap-2">
+            {SOCIALS.map(({ icon: Icon, label, key }) => (
+              <a
+                key={label}
+                href={t('socials', `${key}_url`, '#')}
+                aria-label={label}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-all duration-200 hover:border-accent hover:bg-accent hover:text-on-accent"
+              >
+                <Icon size={15} />
+              </a>
             ))}
           </div>
-          <div className="flex flex-wrap justify-center gap-6 text-xs text-[#D4C7B9]">
-            <Link to="/privacy-policy" className="transition-colors hover:text-[#C77D4F]">Privacy Policy</Link>
-            <Link to="/terms" className="transition-colors hover:text-[#C77D4F]">Terms of Service</Link>
-            <Link to="/contact" className="transition-colors hover:text-[#C77D4F]">Support</Link>
+
+          <div className="flex flex-wrap items-center justify-center gap-5 text-[12px] text-white/50">
+            <Link to="/faq" className="hover:text-white transition-colors">Privacy</Link>
+            <Link to="/faq" className="hover:text-white transition-colors">Terms</Link>
+            <Link to="/contact" className="hover:text-white transition-colors">Support</Link>
           </div>
         </div>
       </div>

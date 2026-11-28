@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SlidersHorizontal, X } from 'lucide-react';
-import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { ChevronRight, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react';
+import { gsap } from '@/lib/gsap';
 import { useProducts } from '@/lib/useProducts';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
 import { api } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
 import type { Product } from '@/lib/types';
+
 const SORTS = [
   { value: 'featured',   label: 'Featured' },
   { value: 'price-asc',  label: 'Price: Low to High' },
@@ -25,7 +26,7 @@ const drawerVariants = {
 };
 
 export default function Shop() {
-  const { t } = useContent('shop');
+  const { t }                        = useContent('shop');
   const { products, loading, error } = useProducts();
   const [params, setParams]          = useSearchParams();
   const reduced                      = useReducedMotion();
@@ -36,8 +37,8 @@ export default function Shop() {
   const maxPrice  = Number(params.get('max') ?? 1600);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const heroRef   = useRef<HTMLElement>(null);
-  const gridRef   = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.get<{ id: string; name: string }[]>('/categories')
@@ -45,7 +46,6 @@ export default function Shop() {
       .catch(() => {});
   }, []);
 
-  /* ── URL param helpers ── */
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value === 'All' || !value) next.delete(key);
@@ -53,14 +53,9 @@ export default function Shop() {
     setParams(next, { replace: true });
   };
 
-  /* ── Filter + sort ── */
   const filtered = useMemo(() => {
     let list: Product[] = products;
-    if (category !== 'All') {
-      list = list.filter(
-        (p) => p.category === category || (category === 'Kitchen' && p.category === 'Decor')
-      );
-    }
+    if (category !== 'All') list = list.filter((p) => p.category === category);
     list = list.filter((p) => p.price <= maxPrice);
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price);
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
@@ -68,20 +63,19 @@ export default function Shop() {
     return list;
   }, [products, category, sort, maxPrice]);
 
-  /* ── Hero entrance ── */
+  /* Hero entrance */
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero || reduced) return;
     const ctx = gsap.context(() => {
       gsap.from(hero.querySelectorAll('.hero-line'), {
-        opacity: 0, y: 36,
-        duration: 0.85, stagger: 0.12, ease: 'power3.out',
+        opacity: 0, y: 32, duration: 0.85, stagger: 0.1, ease: 'power3.out',
       });
     }, hero);
     return () => ctx.revert();
   }, [reduced]);
 
-  /* ── Grid stagger whenever filtered list changes ── */
+  /* Card stagger on filter change */
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid || reduced || loading) return;
@@ -89,121 +83,175 @@ export default function Shop() {
     if (!cards.length) return;
     const ctx = gsap.context(() => {
       gsap.from(cards, {
-        opacity: 0, y: 44,
-        duration: 0.75, stagger: 0.07, ease: 'power3.out',
-        clearProps: 'all',
+        opacity: 0, y: 36,
+        duration: 0.7, stagger: 0.06, ease: 'power3.out', clearProps: 'all',
       });
     }, grid);
     return () => ctx.revert();
   }, [filtered, loading, reduced]);
 
-  /* ── Filter panel (shared between sidebar + drawer) ── */
+  /* Filter panel — shared between desktop sidebar + mobile drawer */
   const filterPanel = (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      {/* Category */}
       <div>
-        <p className="eyebrow text-copper">Category</p>
-        <ul className="mt-4 space-y-2">
-          {categories.map((c) => (
-            <li key={c}>
-              <button
-                onClick={() => update('category', c)}
-                className={`text-sm transition-colors duration-200 ${
-                  category === c
-                    ? 'font-semibold text-copper'
-                    : 'text-charcoal/65 hover:text-walnut'
-                }`}
-              >
-                {c}
-              </button>
-            </li>
-          ))}
+        <p className="eyebrow-plain">Specialty</p>
+        <ul className="mt-5 space-y-2.5">
+          {categories.map((c) => {
+            const isActive = category === c;
+            return (
+              <li key={c}>
+                <button
+                  onClick={() => update('category', c)}
+                  className={`group flex w-full items-center justify-between py-1 text-[13.5px] transition-colors ${
+                    isActive ? 'font-semibold text-accent' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <span>{c}</span>
+                  {isActive && <ChevronRight className="h-3.5 w-3.5" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
+
+      {/* Max price */}
       <div>
-        <p className="eyebrow text-copper">Max Price</p>
-        <input
-          type="range"
-          min={80}
-          max={1600}
-          step={20}
-          value={maxPrice}
-          onChange={(e) => update('max', e.target.value)}
-          className="mt-4 w-full accent-[#B97852]"
-          aria-label="Maximum price"
-        />
-        <p className="mt-1 text-sm text-charcoal/65">Up to €{maxPrice}</p>
+        <p className="eyebrow-plain">Max Price</p>
+        <div className="mt-5">
+          <div className="flex items-baseline justify-between">
+            <span className="font-display text-[20px] font-semibold text-ink">€{maxPrice}</span>
+            <span className="font-mono text-[10.5px] uppercase tracking-widest2 text-subtle">max</span>
+          </div>
+          <input
+            type="range"
+            min={80}
+            max={1600}
+            step={20}
+            value={maxPrice}
+            onChange={(e) => update('max', e.target.value)}
+            className="mt-3 w-full accent-accent"
+            aria-label="Maximum price"
+          />
+          <div className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-widest2 text-subtle">
+            <span>€80</span><span>€1,600</span>
+          </div>
+        </div>
       </div>
+
+      {/* Clear */}
+      {(category !== 'All' || maxPrice < 1600) && (
+        <button
+          onClick={() => setParams(new URLSearchParams(), { replace: true })}
+          className="w-full rounded-full border border-line-strong py-2.5 text-[12.5px] font-medium text-ink transition hover:border-primary hover:bg-surface-alt"
+        >
+          Clear filters
+        </button>
+      )}
     </div>
   );
 
+  const categoryBg = t('hero', 'image',
+    'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80');
+
   return (
     <>
-      {/* ── Hero banner ── */}
-      {/* ── Hero banner ── */}
+      {/* ═══ HERO BANNER ═══ */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[380px] items-center overflow-hidden md:min-h-[420px]"
+        className="relative flex min-h-[340px] items-center overflow-hidden md:min-h-[400px]"
         style={{ backgroundColor: 'rgb(var(--rgb-footer))' }}
       >
-        {/* Background image — right side visible */}
+        {/* Background image */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80')}')` }}
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat surgical-img-adjust"
+          style={{ backgroundImage: `url('${categoryBg}')` }}
+          aria-hidden
         />
-        {/* Gradient: opaque on left → transparent on right (theme-aware) */}
+        {/* Gradient overlay — theme-aware */}
         <div
           className="absolute inset-0"
-          style={{ background: 'linear-gradient(90deg, rgb(var(--rgb-footer)) 0%, rgb(var(--rgb-footer) / 0.92) 38%, rgb(var(--rgb-footer) / 0.55) 62%, rgb(var(--rgb-footer) / 0) 100%)' }}
+          style={{
+            background:
+              'linear-gradient(90deg, rgb(var(--rgb-footer)) 0%, rgb(var(--rgb-footer) / 0.92) 38%, rgb(var(--rgb-footer) / 0.55) 68%, rgb(var(--rgb-footer) / 0) 100%)',
+          }}
         />
 
         {/* Content */}
-        <div className="relative z-10 px-6 py-20 md:px-12 lg:px-20">
-          <div className="max-w-xl">
-            <div className="hero-line mb-5 flex items-center gap-5">
-              <span className="text-xs font-medium uppercase tracking-[0.3em] text-[#D58A5B]">{t('hero', 'eyebrow', 'The Collection')}</span>
-              <span className="h-px w-20 bg-[#A76B46]/60" />
-            </div>
-            <h1 className="hero-line font-display text-6xl font-medium leading-none text-[#F8F1E7] md:text-7xl lg:text-8xl">
-              {category === 'All' ? 'All Products' : category}
-            </h1>
-            <p className="hero-line mt-5 max-w-sm text-sm leading-7 text-[#D7C8B8] md:text-base">
-              {loading ? 'Loading…' : `${filtered.length} instruments, precision-crafted from premium German stainless steel.`}
+        <div className="relative z-10 container-editorial py-16 md:py-20">
+          {/* Breadcrumb */}
+          <nav aria-label="Breadcrumb" className="hero-line mb-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest2 text-white/55">
+            <Link to="/" className="hover:text-white transition-colors">Home</Link>
+            <ChevronRight className="h-3 w-3" />
+            <Link to="/shop" className="hover:text-white transition-colors">Shop</Link>
+            {category !== 'All' && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-accent">{category}</span>
+              </>
+            )}
+          </nav>
+
+          <div className="max-w-2xl">
+            <p className="hero-line eyebrow" style={{ color: 'rgb(var(--rgb-accent))' }}>
+              {t('hero', 'eyebrow', 'The Catalogue')}
             </p>
-            <a
-              href="#products"
-              className="hero-line group mt-8 inline-flex items-center gap-3 rounded-full border border-[#C77D4F] px-7 py-3 text-sm font-medium text-[#E59A65] transition-all duration-300 hover:bg-[#C77D4F] hover:text-white"
-            >
-              Explore Collection
-              <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6"/></svg>
-            </a>
+            <h1 className="hero-line mt-5 font-display font-medium leading-[0.98] tracking-tightest text-white text-[52px] sm:text-[64px] md:text-[76px]">
+              {category === 'All' ? 'All Instruments' : category}
+            </h1>
+            <p className="hero-line mt-5 max-w-md text-[15px] leading-relaxed text-white/70 md:text-[16px]">
+              {loading
+                ? 'Loading catalogue…'
+                : `${filtered.length} instrument${filtered.length === 1 ? '' : 's'} · precision-crafted from medical-grade stainless steel · ISO 13485 certified.`}
+            </p>
           </div>
         </div>
       </section>
 
-      {/* ── Main layout ── */}
+      {/* ═══ MAIN ═══ */}
       <section className="container-editorial py-12 lg:py-16">
-        <div className="grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-14">
+        <div className="grid gap-10 lg:grid-cols-[240px_1fr] lg:gap-14">
 
-          {/* Sidebar — desktop */}
+          {/* ─── Desktop sidebar ─── */}
           <aside className="hidden lg:block">
             <div className="sticky top-28">{filterPanel}</div>
           </aside>
 
+          {/* ─── Grid area ─── */}
           <div>
             {/* Toolbar */}
-            <div className="mb-8 flex items-center justify-between gap-3">
+            <div className="mb-8 flex flex-wrap items-center gap-3 border-b border-line pb-5">
               <button
                 onClick={() => setDrawerOpen(true)}
-                className="btn-outline !py-2.5 text-[13px] lg:hidden"
+                className="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-surface-alt lg:hidden"
               >
                 <SlidersHorizontal className="h-4 w-4" /> Filters
               </button>
-              <label className="ml-auto flex items-center gap-2 text-sm text-charcoal/60">
-                Sort
+
+              <div className="flex items-center gap-2 text-[13px] text-muted">
+                <span className="hidden sm:inline">Showing</span>
+                <span className="font-semibold text-ink">{filtered.length}</span>
+                <span>instruments</span>
+              </div>
+
+              {/* View mode (visual only, for now) */}
+              <div className="ml-auto flex items-center gap-1 rounded-full border border-line p-1">
+                <button className="grid h-7 w-7 place-items-center rounded-full bg-primary text-on-primary" aria-label="Grid view">
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button className="grid h-7 w-7 place-items-center rounded-full text-muted hover:text-ink" aria-label="List view" disabled>
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Sort */}
+              <label className="flex items-center gap-2 text-[13px] text-muted">
+                <span className="hidden sm:inline">Sort</span>
                 <select
                   value={sort}
                   onChange={(e) => update('sort', e.target.value)}
-                  className="rounded-full border border-walnut/20 bg-white px-4 py-2 text-sm text-walnut focus:border-copper focus:outline-none"
+                  className="rounded-full border border-line-strong bg-surface px-4 py-2 text-[13px] text-ink focus:border-accent focus:outline-none"
                 >
                   {SORTS.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
@@ -217,34 +265,40 @@ export default function Shop() {
               <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="animate-pulse">
-                    <div className="aspect-[4/5] rounded-xl2 bg-cream" />
-                    <div className="mt-4 h-4 w-2/3 rounded bg-cream" />
-                    <div className="mt-2 h-3 w-1/3 rounded bg-cream" />
+                    <div className="aspect-[4/5] rounded-xl2 bg-surface-alt" />
+                    <div className="mt-4 h-4 w-2/3 rounded bg-surface-alt" />
+                    <div className="mt-2 h-3 w-1/3 rounded bg-surface-alt" />
                   </div>
                 ))}
               </div>
             ) : error ? (
               <div className="card-surface p-10 text-center">
-                <p className="font-display text-xl text-walnut">Something went wrong</p>
-                <p className="mt-2 text-sm text-charcoal/55">
-                  We couldn't load the products. Please refresh the page.
+                <p className="font-display text-xl text-ink">Something went wrong</p>
+                <p className="mt-2 text-sm text-muted">
+                  We couldn't load the catalogue. Please refresh the page.
                 </p>
               </div>
             ) : filtered.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="card-surface p-12 text-center"
+                className="card-surface p-14 text-center"
               >
-                <p className="font-display text-2xl text-walnut">Nothing here yet</p>
-                <p className="mt-2 text-sm text-charcoal/55">
-                  No pieces match these filters. Try widening your price range or choosing another category.
+                <p className="font-display text-[26px] font-medium text-ink">No instruments match</p>
+                <p className="mt-3 max-w-md mx-auto text-[14px] text-muted leading-relaxed">
+                  Try widening your price range or choosing another specialty.
                 </p>
+                <button
+                  onClick={() => setParams(new URLSearchParams(), { replace: true })}
+                  className="btn-accent mt-6"
+                >
+                  Clear filters
+                </button>
               </motion.div>
             ) : (
               <div
                 ref={gridRef}
-                className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3"
+                className="grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-3"
               >
                 {filtered.map((p, i) => (
                   <div key={p.id} className="product-card-wrap">
@@ -257,14 +311,14 @@ export default function Shop() {
         </div>
       </section>
 
-      {/* ── Mobile filter drawer ── */}
+      {/* ═══ MOBILE FILTER DRAWER ═══ */}
       <AnimatePresence>
         {drawerOpen && (
           <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true">
             <motion.button
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
-              className="absolute inset-0 bg-charcoal/45 cursor-default"
+              className="absolute inset-0 bg-ink/50 cursor-default"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close filters"
             />
@@ -273,13 +327,13 @@ export default function Shop() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-y-0 left-0 w-[82%] max-w-xs overflow-y-auto bg-ivory p-6 shadow-lifted"
+              className="absolute inset-y-0 left-0 w-[85%] max-w-xs overflow-y-auto bg-surface p-6 shadow-dramatic"
             >
               <div className="mb-6 flex items-center justify-between">
-                <p className="font-display text-xl text-walnut">Filters</p>
+                <p className="font-display text-xl font-medium text-ink">Filters</p>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="grid h-10 w-10 place-items-center rounded-full hover:bg-cream"
+                  className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-surface-alt"
                   aria-label="Close filters"
                 >
                   <X className="h-5 w-5" />
@@ -290,7 +344,7 @@ export default function Shop() {
                 onClick={() => setDrawerOpen(false)}
                 className="btn-primary mt-8 w-full"
               >
-                Show {filtered.length} pieces
+                Show {filtered.length} {filtered.length === 1 ? 'instrument' : 'instruments'}
               </button>
             </motion.div>
           </div>

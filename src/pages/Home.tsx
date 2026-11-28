@@ -1,34 +1,33 @@
 import { useProducts } from '@/lib/useProducts';
 import { useContent } from '@/lib/useContent';
 import Hero from '@/components/home/Hero';
+import TrustedBy from '@/components/home/TrustedBy';
 import Categories from '@/components/home/Categories';
 import ProductSection from '@/components/home/ProductSection';
 import CraftStory from '@/components/home/CraftStory';
+import StatsBand from '@/components/home/StatsBand';
 import Process from '@/components/home/Process';
 import Testimonials from '@/components/home/Testimonials';
 import LifestyleGallery from '@/components/home/LifestyleGallery';
 import Newsletter from '@/components/home/Newsletter';
 import Reveal from '@/components/Reveal';
-import { Truck, ShieldCheck, RotateCcw, Leaf } from 'lucide-react';
-
-const PROMISE_ICONS = [Truck, ShieldCheck, RotateCcw, Leaf];
+import { Truck, ShieldCheck, RotateCcw, Award } from 'lucide-react';
 
 export default function Home() {
   const { t } = useContent('home');
   const { products } = useProducts();
 
   const PROMISES = [
-    { Icon: Truck,       title: t('promises', 'promise1_title', 'Free Shipping'),       text: t('promises', 'promise1_text', 'On all orders over $100. Express delivery for urgent needs.') },
-    { Icon: ShieldCheck, title: t('promises', 'promise2_title', 'Lifetime Warranty'),  text: t('promises', 'promise2_text', 'Manufacturing defects covered for life. Free sharpening included.') },
-    { Icon: RotateCcw,   title: t('promises', 'promise3_title', '30-Day Returns'),     text: t('promises', 'promise3_text', 'Not satisfied? Return within 30 days for a full refund.') },
-    { Icon: Leaf,        title: t('promises', 'promise4_title', 'CE & ISO Certified'), text: t('promises', 'promise4_text', 'All instruments meet CE marking and ISO 13485 quality standards.') },
+    { Icon: Truck,       title: t('promises', 'promise1_title', 'Free Worldwide Shipping'), text: t('promises', 'promise1_text', 'On all orders over $500. Express delivery for urgent surgical needs.') },
+    { Icon: ShieldCheck, title: t('promises', 'promise2_title', 'ISO 13485 Certified'),      text: t('promises', 'promise2_text', 'Every instrument meets the medical device quality standard.') },
+    { Icon: RotateCcw,   title: t('promises', 'promise3_title', '25-Year Warranty'),         text: t('promises', 'promise3_text', 'Manufacturing defects covered for a quarter-century.') },
+    { Icon: Award,       title: t('promises', 'promise4_title', 'CE & FDA Registered'),      text: t('promises', 'promise4_text', 'Fully compliant for use in the EU, US, and 40+ markets.') },
   ];
 
   const bestsellers = products.filter((p) => p.badge === 'Bestseller');
   const featured    = products.filter((p) => p.featured);
   const newIn       = products.filter((p) => p.badge === 'New');
 
-  // Pad bestsellers to 4 using featured products not already in the list
   const bestsellersDisplay = bestsellers.length >= 4
     ? bestsellers.slice(0, 4)
     : [
@@ -36,7 +35,6 @@ export default function Home() {
         ...featured.filter((p) => !bestsellers.find((b) => b.id === p.id)),
       ].slice(0, 4);
 
-  // Pad "New this season" to 4 using featured → then bestsellers as fallback
   const newInDisplay = newIn.length >= 4
     ? newIn.slice(0, 4)
     : [
@@ -48,41 +46,56 @@ export default function Home() {
   return (
     <>
       <Hero />
+
+      <TrustedBy />
+
       <Categories />
+
       <ProductSection
-        eyebrow="Most Loved"
-        title="Bestselling instruments"
+        eyebrow={t('bestsellers', 'eyebrow', 'Most Trusted')}
+        title={t('bestsellers', 'title', 'Bestselling instruments')}
+        subtitle={t('bestsellers', 'subtitle', 'The instruments our customers return to, procedure after procedure.')}
         products={bestsellersDisplay}
       />
+
       <CraftStory />
+
+      <StatsBand />
+
       <ProductSection
-        eyebrow="Featured"
-        title="The featured collection"
+        eyebrow={t('featured', 'eyebrow', 'Signature')}
+        title={t('featured', 'title', 'The featured collection')}
+        subtitle={t('featured', 'subtitle', 'Hand-selected from our catalogue — tested by chief surgeons worldwide.')}
         products={featured}
         dark
       />
+
       <Process />
+
       {newInDisplay.length > 0 && (
         <ProductSection
-          eyebrow="Fresh From the Bench"
-          title="New this season"
+          eyebrow={t('newArrivals', 'eyebrow', 'Fresh From the Bench')}
+          title={t('newArrivals', 'title', 'New this season')}
+          subtitle={t('newArrivals', 'subtitle', 'Latest additions to our precision surgical catalogue.')}
           products={newInDisplay}
         />
       )}
+
       <Testimonials />
+
       <LifestyleGallery />
 
-      {/* Promises bar */}
-      <section className="bg-ivory py-16 lg:py-20">
+      {/* ─── Promises bar ─── */}
+      <section className="bg-surface py-16 lg:py-20 border-t border-line">
         <div className="container-editorial grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {PROMISES.map(({ Icon, title, text }, i) => (
             <Reveal key={title} delay={i * 90}>
               <div className="flex flex-col items-start">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-cream">
-                  <Icon className="h-5 w-5 text-copper" />
+                <span className="grid h-12 w-12 place-items-center rounded-md bg-surface-alt">
+                  <Icon className="h-5 w-5 text-accent" />
                 </span>
-                <h3 className="mt-4 font-display text-lg text-walnut">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-charcoal/60">{text}</p>
+                <h3 className="mt-5 font-display text-[19px] font-medium text-ink leading-tight">{title}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted">{text}</p>
               </div>
             </Reveal>
           ))}

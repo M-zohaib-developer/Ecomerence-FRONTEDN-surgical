@@ -56,35 +56,35 @@ export default function Process() {
   const step = STEPS[active];
 
   return (
-    <section ref={sectionRef} className="bg-forest py-20 text-ivory lg:py-28">
+    <section ref={sectionRef} className="bg-accent py-20 text-white lg:py-28">
       <div className="container-editorial">
         <div ref={headingRef}>
-          <p className="eyebrow text-copper-light">The Making Of</p>
+          <p className="eyebrow text-accent">The Making Of</p>
           <h2 className="mt-3 font-display text-4xl font-medium sm:text-5xl max-w-2xl">From raw steel to the OR.</h2>
         </div>
         <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div ref={stepsRef} className="space-y-3">
             {STEPS.map((s, i) => (
-              <button key={s.n} onClick={() => setActive(i)} aria-pressed={active === i} className={`block w-full rounded-xl2 border p-6 text-left transition-all duration-500 ${active === i ? 'border-copper/60 bg-forest-dark shadow-lifted' : 'border-ivory/15 hover:border-ivory/35'}`}>
+              <button key={s.n} onClick={() => setActive(i)} aria-pressed={active === i} className={`block w-full rounded-xl2 border p-6 text-left transition-all duration-500 ${active === i ? 'border-accent/60 bg-primary shadow-lifted' : 'border-white/15 hover:border-white/35'}`}>
                 <div className="flex items-baseline gap-4">
-                  <span className={`font-display text-2xl transition-colors duration-300 ${active === i ? 'text-copper-light' : 'text-ivory/40'}`}>{s.n}</span>
+                  <span className={`font-display text-2xl transition-colors duration-300 ${active === i ? 'text-accent' : 'text-white/40'}`}>{s.n}</span>
                   <div>
                     <h3 className="font-display text-xl">{s.title}</h3>
-                    <p className={`mt-1.5 max-w-md text-sm leading-relaxed transition-all duration-300 ${active === i ? 'text-ivory/75' : 'text-ivory/45'}`}>{s.text}</p>
+                    <p className={`mt-1.5 max-w-md text-sm leading-relaxed transition-all duration-300 ${active === i ? 'text-white/75' : 'text-white/45'}`}>{s.text}</p>
                   </div>
                 </div>
                 {active === i && !reduced && (
-                  <div className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-ivory/15">
-                    <div className="h-full rounded-full bg-copper" style={{ animation: 'progressBar 4s linear forwards' }} />
+                  <div className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-surface/15">
+                    <div className="h-full rounded-full bg-accent" style={{ animation: 'progressBar 4s linear forwards' }} />
                   </div>
                 )}
               </button>
             ))}
           </div>
-          <div ref={imageRef} className="relative overflow-hidden rounded-xl2 bg-forest-dark">
+          <div ref={imageRef} className="relative overflow-hidden rounded-xl2 bg-primary">
             <img key={step.img} src={step.img} alt={step.title} loading="lazy" className="h-full min-h-[320px] w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest-dark/60 to-transparent" />
-            <div className="absolute bottom-4 left-4 rounded-full bg-charcoal/60 px-4 py-1.5 text-xs uppercase tracking-widest2 backdrop-blur">{step.title}</div>
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/60 to-transparent" />
+            <div className="absolute bottom-4 left-4 rounded-full bg-black/60 px-4 py-1.5 text-xs uppercase tracking-widest2 backdrop-blur">{step.title}</div>
           </div>
         </div>
       </div>

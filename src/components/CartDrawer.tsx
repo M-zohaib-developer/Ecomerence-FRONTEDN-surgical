@@ -95,7 +95,7 @@ export default function CartDrawer() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-0 bg-charcoal/50 backdrop-blur-[2px] cursor-default"
+            className="absolute inset-0 bg-ink/55 backdrop-blur-[2px] cursor-default"
             onClick={closeCart}
             aria-label="Close cart"
           />
@@ -106,11 +106,11 @@ export default function CartDrawer() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-ivory shadow-lifted"
+            className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-surface shadow-lifted"
           >
             {/* Header */}
-            <header className="flex items-center justify-between border-b border-walnut/10 px-6 py-5">
-              <h2 className="font-display text-2xl text-walnut">
+            <header className="flex items-center justify-between border-b border-line px-6 py-5">
+              <h2 className="font-display text-2xl text-ink">
                 Your Cart{' '}
                 <AnimatePresence mode="popLayout">
                   <motion.span
@@ -119,7 +119,7 @@ export default function CartDrawer() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 6 }}
                     transition={{ duration: 0.25, ease: EASE_OUT }}
-                    className="inline-block text-base text-charcoal/50"
+                    className="inline-block text-base text-muted"
                   >
                     ({count})
                   </motion.span>
@@ -127,7 +127,7 @@ export default function CartDrawer() {
               </h2>
               <button
                 onClick={closeCart}
-                className="grid h-10 w-10 place-items-center rounded-full text-walnut transition hover:bg-cream"
+                className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                 aria-label="Close cart"
               >
                 <X className="h-5 w-5" />
@@ -144,18 +144,18 @@ export default function CartDrawer() {
                   transition={{ duration: 0.45, ease: EASE_OUT }}
                   className="flex h-full flex-col items-center justify-center text-center"
                 >
-                  <div className="relative grid h-28 w-28 place-items-center rounded-full bg-cream">
+                  <div className="relative grid h-28 w-28 place-items-center rounded-full bg-surface-alt">
                     <ShoppingBag
-                      className="h-11 w-11 text-walnut/40"
+                      className="h-11 w-11 text-ink/40"
                       strokeWidth={1.2}
                     />
-                    <span className="absolute -right-1 -top-1 h-5 w-5 rounded-full border-[3px] border-ivory bg-copper" />
+                    <span className="absolute -right-1 -top-1 h-5 w-5 rounded-full border-[3px] border-surface bg-accent" />
                   </div>
-                  <p className="mt-6 font-display text-xl text-walnut">
+                  <p className="mt-6 font-display text-xl text-ink">
                     Your cart is empty
                   </p>
-                  <p className="mt-2 max-w-[240px] text-sm text-charcoal/55">
-                    Fill it with pieces shaped by hand, built to last generations.
+                  <p className="mt-2 max-w-[240px] text-sm text-muted">
+                    Precision surgical instruments, forged for the operating room.
                   </p>
                   <Link
                     to="/shop"
@@ -177,13 +177,13 @@ export default function CartDrawer() {
                         animate="visible"
                         exit="exit"
                         layout
-                        className="flex gap-4 overflow-hidden py-5 border-b border-walnut/8 last:border-0"
+                        className="flex gap-4 overflow-hidden py-5 border-b border-line last:border-0"
                       >
                         {/* Product image */}
                         <Link
                           to={`/product/${line.product.slug}`}
                           onClick={closeCart}
-                          className="h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-cream"
+                          className="h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-surface-alt"
                         >
                           <img
                             src={line.product.images[0]}
@@ -199,7 +199,7 @@ export default function CartDrawer() {
                             <Link
                               to={`/product/${line.product.slug}`}
                               onClick={closeCart}
-                              className="font-display text-[15px] leading-snug text-walnut hover:text-copper transition-colors"
+                              className="font-display text-[15px] leading-snug text-ink hover:text-accent transition-colors"
                             >
                               {line.product.name}
                             </Link>
@@ -208,7 +208,7 @@ export default function CartDrawer() {
                                 await removeLine(line.id);
                                 toast(`${line.product.name} removed`);
                               }}
-                              className="shrink-0 text-charcoal/35 transition hover:text-copper"
+                              className="shrink-0 text-subtle transition hover:text-accent"
                               aria-label={`Remove ${line.product.name}`}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -216,18 +216,18 @@ export default function CartDrawer() {
                           </div>
 
                           {line.variant && (
-                            <p className="mt-0.5 text-xs text-charcoal/50">
+                            <p className="mt-0.5 text-xs text-muted">
                               {line.variant}
                             </p>
                           )}
 
                           <div className="mt-auto flex items-center justify-between pt-3">
                             {/* Qty controls */}
-                            <div className="flex items-center rounded-full border border-walnut/15 bg-white">
+                            <div className="flex items-center rounded-full border border-line-strong bg-surface">
                               <motion.button
                                 whileTap={reduced ? {} : { scale: 0.85 }}
                                 onClick={() => handleQty(line.id, line.quantity - 1)}
-                                className="grid h-8 w-8 place-items-center rounded-full text-walnut transition hover:bg-cream"
+                                className="grid h-8 w-8 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                                 aria-label="Decrease quantity"
                               >
                                 <Minus className="h-3.5 w-3.5" />
@@ -250,7 +250,7 @@ export default function CartDrawer() {
                               <motion.button
                                 whileTap={reduced ? {} : { scale: 0.85 }}
                                 onClick={() => handleQty(line.id, line.quantity + 1)}
-                                className="grid h-8 w-8 place-items-center rounded-full text-walnut transition hover:bg-cream"
+                                className="grid h-8 w-8 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                                 aria-label="Increase quantity"
                               >
                                 <Plus className="h-3.5 w-3.5" />
@@ -265,7 +265,7 @@ export default function CartDrawer() {
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                                className="text-sm font-medium text-walnut"
+                                className="text-sm font-medium text-ink"
                               >
                                 {formatPrice(line.product.price * line.quantity)}
                               </motion.span>
@@ -287,7 +287,7 @@ export default function CartDrawer() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 20 }}
                   transition={{ duration: 0.35, ease: EASE_OUT }}
-                  className="border-t border-walnut/10 bg-white px-6 py-5"
+                  className="border-t border-line bg-surface px-6 py-5"
                 >
                   {/* Free-shipping progress */}
                   <div className="mb-4">
@@ -295,21 +295,21 @@ export default function CartDrawer() {
                       <motion.p
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="text-xs font-medium text-forest"
+                        className="text-xs font-medium text-accent"
                       >
                         ✓ You've unlocked free shipping.
                       </motion.p>
                     ) : (
-                      <p className="text-xs text-charcoal/60">
-                        <span className="font-medium text-walnut">
+                      <p className="text-xs text-muted">
+                        <span className="font-medium text-ink">
                           {formatPrice(FREE_SHIP - subtotal)}
                         </span>{' '}
                         away from free shipping
                       </p>
                     )}
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream">
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-alt">
                       <motion.div
-                        className="h-full rounded-full bg-copper"
+                        className="h-full rounded-full bg-accent"
                         initial={{ width: 0 }}
                         animate={{ width: `${progress}%` }}
                         transition={{ duration: 0.7, ease: EASE_OUT }}
@@ -324,7 +324,7 @@ export default function CartDrawer() {
 
                   {/* Subtotal row */}
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-charcoal/60">Subtotal</span>
+                    <span className="text-muted">Subtotal</span>
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.span
                         key={subtotal}
@@ -332,14 +332,14 @@ export default function CartDrawer() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 6 }}
                         transition={{ duration: 0.22, ease: EASE_OUT }}
-                        className="font-display text-xl text-walnut"
+                        className="font-display text-xl text-ink"
                       >
                         {formatPrice(subtotal)}
                       </motion.span>
                     </AnimatePresence>
                   </div>
 
-                  <p className="mt-1 text-xs text-charcoal/45">
+                  <p className="mt-1 text-xs text-subtle">
                     Shipping {shipping === 0 ? 'free' : `€${shipping}`} · taxes calculated at checkout.
                   </p>
 
@@ -353,7 +353,7 @@ export default function CartDrawer() {
                   <Link
                     to="/cart"
                     onClick={closeCart}
-                    className="mt-3 block text-center text-sm text-walnut underline underline-offset-4 hover:text-copper transition-colors"
+                    className="mt-3 block text-center text-sm text-ink underline underline-offset-4 hover:text-accent transition-colors"
                   >
                     View full cart
                   </Link>

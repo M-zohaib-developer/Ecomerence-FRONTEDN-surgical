@@ -55,8 +55,8 @@ export default function Login() {
               animate={{ opacity: 1 }}
               className="text-center"
             >
-              <p className="eyebrow text-copper">Welcome back</p>
-              <h1 className="mt-3 font-display text-3xl text-walnut">
+              <p className="eyebrow text-accent">Welcome back</p>
+              <h1 className="mt-3 font-display text-3xl text-ink">
                 {userEmail}
               </h1>
               <div className="mt-8 flex flex-col gap-3">
@@ -68,10 +68,10 @@ export default function Login() {
             </motion.div>
           ) : (
             <>
-              <p className="eyebrow text-copper">
+              <p className="eyebrow text-accent">
                 {mode === 'signin' ? 'Welcome Back' : 'Join the House'}
               </p>
-              <h1 className="mt-3 font-display text-3xl text-walnut">
+              <h1 className="mt-3 font-display text-3xl text-ink">
                 {mode === 'signin' ? 'Sign in' : 'Create an account'}
               </h1>
 
@@ -88,7 +88,7 @@ export default function Login() {
                 >
                   {mode === 'signup' && (
                     <div>
-                      <label htmlFor="auth-name" className="mb-1.5 block text-sm text-charcoal/70">
+                      <label htmlFor="auth-name" className="mb-1.5 block text-sm text-ink">
                         Name
                       </label>
                       <input
@@ -102,7 +102,7 @@ export default function Login() {
                     </div>
                   )}
                   <div>
-                    <label htmlFor="auth-email" className="mb-1.5 block text-sm text-charcoal/70">
+                    <label htmlFor="auth-email" className="mb-1.5 block text-sm text-ink">
                       Email
                     </label>
                     <input
@@ -116,7 +116,7 @@ export default function Login() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="auth-pass" className="mb-1.5 block text-sm text-charcoal/70">
+                    <label htmlFor="auth-pass" className="mb-1.5 block text-sm text-ink">
                       Password
                     </label>
                     <input
@@ -136,7 +136,7 @@ export default function Login() {
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
                       role="alert"
-                      className="text-sm text-copper-dark"
+                      className="text-sm text-accent-hover"
                     >
                       {error}
                     </motion.p>
@@ -151,11 +151,11 @@ export default function Login() {
                 </motion.form>
               </AnimatePresence>
 
-              <p className="mt-5 text-center text-sm text-charcoal/55">
+              <p className="mt-5 text-center text-sm text-muted">
                 {mode === 'signin' ? 'New to SurgiPro? ' : 'Already with us? '}
                 <button
                   onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); }}
-                  className="font-medium text-copper underline underline-offset-4 hover:text-copper-dark transition-colors"
+                  className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover transition-colors"
                 >
                   {mode === 'signin' ? 'Create an account' : 'Sign in'}
                 </button>

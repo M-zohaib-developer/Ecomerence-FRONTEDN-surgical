@@ -28,8 +28,8 @@ export default function Account() {
 
   return (
     <section ref={pageRef} className="container-editorial py-14 lg:py-20">
-      <p className="page-line eyebrow text-copper">Customer Area</p>
-      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+      <p className="page-line eyebrow text-accent">Customer Area</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
         My Account
       </h1>
 
@@ -40,13 +40,13 @@ export default function Account() {
           transition={{ duration: 0.6, ease: EASE_OUT }}
           className="page-line mt-10 card-surface max-w-lg p-10 text-center"
         >
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-cream">
-            <User className="h-7 w-7 text-walnut/50" />
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface-alt">
+            <User className="h-7 w-7 text-ink/50" />
           </span>
-          <p className="mt-5 font-display text-2xl text-walnut">
+          <p className="mt-5 font-display text-2xl text-ink">
             You're browsing as a guest
           </p>
-          <p className="mt-2 text-sm text-charcoal/55 max-w-xs mx-auto">
+          <p className="mt-2 text-sm text-muted max-w-xs mx-auto">
             Your cart and wishlist are saved on this device. Sign in to sync them across sessions.
           </p>
           <Link to="/login" className="btn-primary mt-6">Sign In / Register</Link>
@@ -55,7 +55,7 @@ export default function Account() {
         <div className="page-line mt-10 grid max-w-3xl gap-4 sm:grid-cols-3">
           {[
             { to: '/orders',  icon: Package, label: 'Order History', note: 'Track past orders' },
-            { to: '/wishlist', icon: Heart,  label: 'Wishlist',      note: 'Your saved pieces' },
+            { to: '/wishlist', icon: Heart,  label: 'Wishlist',      note: 'Your saved instruments' },
           ].map(({ to, icon: Icon, label, note }, i) => (
             <motion.div
               key={to}
@@ -67,11 +67,11 @@ export default function Account() {
                 to={to}
                 className="card-surface group block p-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lifted"
               >
-                <Icon className="h-6 w-6 text-copper" />
-                <p className="mt-4 font-display text-xl text-walnut group-hover:text-copper transition-colors">
+                <Icon className="h-6 w-6 text-accent" />
+                <p className="mt-4 font-display text-xl text-ink group-hover:text-accent transition-colors">
                   {label}
                 </p>
-                <p className="mt-1 text-xs text-charcoal/50">{note}</p>
+                <p className="mt-1 text-xs text-muted">{note}</p>
               </Link>
             </motion.div>
           ))}
@@ -82,11 +82,11 @@ export default function Account() {
             transition={{ duration: 0.5, delay: 0.2, ease: EASE_OUT }}
             className="card-surface p-6"
           >
-            <LogOut className="h-6 w-6 text-copper" />
-            <p className="mt-4 font-display text-xl text-walnut truncate">{email}</p>
+            <LogOut className="h-6 w-6 text-accent" />
+            <p className="mt-4 font-display text-xl text-ink truncate">{email}</p>
             <button
               onClick={() => signOut()}
-              className="mt-1 text-xs text-copper underline underline-offset-4 hover:text-copper-dark transition-colors"
+              className="mt-1 text-xs text-accent underline underline-offset-4 hover:text-accent-hover transition-colors"
             >
               Sign out
             </button>

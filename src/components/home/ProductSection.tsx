@@ -12,10 +12,19 @@ interface Props {
   products: Product[];
   viewAllTo?: string;
   dark?: boolean;
+  subtitle?: string;
 }
 
+/**
+ * ProductSection — reusable 4-column product grid with editorial section head.
+ *
+ * `dark` variant: uses `primary` bg + light text (for use between light sections
+ * as a visual palate-cleanser). Light variant: subtle `surface-alt` bg.
+ *
+ * Preserves GSAP ScrollTrigger batch reveal for cards.
+ */
 export default function ProductSection({
-  title, eyebrow, products, viewAllTo = '/shop', dark = false,
+  title, eyebrow, products, viewAllTo = '/shop', dark = false, subtitle,
 }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
@@ -31,8 +40,8 @@ export default function ProductSection({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         heading.children,
-        { opacity: 0, y: 32 },
-        { opacity: 1, y: 0, duration: 0.85, stagger: 0.14, ease: 'power3.out',
+        { opacity: 0, y: 28 },
+        { opacity: 1, y: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out',
           scrollTrigger: { trigger: heading, start: 'top 88%' } }
       );
 
@@ -40,8 +49,8 @@ export default function ProductSection({
       ScrollTrigger.batch(cards, {
         onEnter: (batch) => {
           gsap.fromTo(batch,
-            { opacity: 0, y: 56 },
-            { opacity: 1, y: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out' }
+            { opacity: 0, y: 48 },
+            { opacity: 1, y: 0, duration: 0.85, stagger: 0.1, ease: 'power3.out' }
           );
         },
         start: 'top 90%',
@@ -54,27 +63,47 @@ export default function ProductSection({
 
   if (products.length === 0) return null;
 
-  /* Show up to 4 cards */
   const displayProducts = products.slice(0, 4);
 
   return (
     <section
       ref={sectionRef}
-      className={dark ? 'bg-walnut py-20 lg:py-28' : 'bg-cream py-20 lg:py-28'}
+      className={`py-20 lg:py-28 ${dark ? '' : 'bg-surface-alt'}`}
+      style={dark ? { background: 'rgb(var(--rgb-primary))' } : undefined}
     >
       <div className="container-editorial">
-        {/* Heading */}
-        <div ref={headingRef} className="flex flex-wrap items-end justify-between gap-4">
+        {/* Section head — editorial grid */}
+        <div
+          ref={headingRef}
+          className={`mb-14 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end border-b pb-8 ${
+            dark ? 'border-white/15' : 'border-line'
+          }`}
+        >
           <div>
-            <p className={`eyebrow ${dark ? 'text-copper-light' : 'text-copper'}`}>{eyebrow}</p>
-            <h2 className={`mt-3 font-display text-4xl font-medium sm:text-5xl ${dark ? 'text-ivory' : 'text-walnut'}`}>
+            <p className={`eyebrow ${dark ? 'text-accent' : ''}`}>
+              {eyebrow}
+            </p>
+            <h2
+              className={`mt-4 font-display font-medium tracking-tightest leading-[1.05] text-[36px] sm:text-[44px] lg:text-[52px] max-w-[620px] ${
+                dark ? 'text-white' : 'text-ink'
+              }`}
+            >
               {title}
             </h2>
+            {subtitle && (
+              <p className={`mt-3 max-w-[500px] text-[15px] leading-relaxed ${
+                dark ? 'text-white/65' : 'text-muted'
+              }`}>
+                {subtitle}
+              </p>
+            )}
           </div>
           <Link
             to={viewAllTo}
-            className={`group inline-flex items-center gap-2 text-sm font-medium transition ${
-              dark ? 'text-ivory hover:text-copper-light' : 'text-walnut hover:text-copper'
+            className={`group inline-flex items-center gap-2 self-end rounded-full border px-5 py-2.5 text-[13px] font-medium transition ${
+              dark
+                ? 'border-white/25 text-white hover:border-accent hover:bg-accent hover:text-on-accent'
+                : 'border-line-strong text-ink hover:border-primary hover:bg-surface'
             }`}
           >
             View all
@@ -82,13 +111,10 @@ export default function ProductSection({
           </Link>
         </div>
 
-        {/* Grid — always 4 columns */}
-        <div ref={gridRef} className="mt-12 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+        {/* 4-col product grid */}
+        <div ref={gridRef} className="grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-4">
           {displayProducts.map((product, i) => (
-            <div
-              key={product.id}
-              className={`product-card-wrap${dark ? ' product-card-dark' : ''}`}
-            >
+            <div key={product.id} className="product-card-wrap">
               <ProductCard product={product} index={i} dark={dark} />
             </div>
           ))}

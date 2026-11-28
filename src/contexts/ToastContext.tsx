@@ -34,9 +34,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="anim-fade-up pointer-events-auto flex items-center gap-2.5 rounded-full bg-walnut px-5 py-3 text-sm text-ivory shadow-lifted"
+            className="anim-fade-up pointer-events-auto flex items-center gap-2.5 rounded-full bg-primary px-5 py-3 text-sm text-white shadow-lifted"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-copper-light" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
             {t.message}
           </div>
         ))}

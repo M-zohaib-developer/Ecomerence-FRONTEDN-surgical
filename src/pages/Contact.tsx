@@ -115,12 +115,12 @@ export default function Contact() {
                 transition={{ duration: 0.45, ease: EASE_OUT }}
                 className="card-surface flex items-start gap-5 p-8"
               >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-forest">
-                  <CheckCircle2 className="h-6 w-6 text-ivory" />
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent">
+                  <CheckCircle2 className="h-6 w-6 text-white" />
                 </span>
                 <div>
-                  <p className="font-display text-2xl text-walnut">Message received.</p>
-                  <p className="mt-2 text-sm text-charcoal/60">
+                  <p className="font-display text-2xl text-ink">Message received.</p>
+                  <p className="mt-2 text-sm text-muted">
                     We'll reply to you within one working day.
                   </p>
                 </div>
@@ -137,16 +137,16 @@ export default function Contact() {
               >
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="ct-name" className="mb-1.5 block text-sm text-charcoal/70">Name</label>
+                    <label htmlFor="ct-name" className="mb-1.5 block text-sm text-ink">Name</label>
                     <input id="ct-name" name="name" required className="input-field" autoComplete="name" />
                   </div>
                   <div>
-                    <label htmlFor="ct-email" className="mb-1.5 block text-sm text-charcoal/70">Email</label>
+                    <label htmlFor="ct-email" className="mb-1.5 block text-sm text-ink">Email</label>
                     <input id="ct-email" name="email" type="email" required className="input-field" autoComplete="email" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="ct-subject" className="mb-1.5 block text-sm text-charcoal/70">Subject</label>
+                  <label htmlFor="ct-subject" className="mb-1.5 block text-sm text-ink">Subject</label>
                   <select id="ct-subject" name="subject" className="input-field">
                     <option>General question</option>
                     <option>Bulk order</option>
@@ -155,11 +155,11 @@ export default function Contact() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="ct-msg" className="mb-1.5 block text-sm text-charcoal/70">Message</label>
+                  <label htmlFor="ct-msg" className="mb-1.5 block text-sm text-ink">Message</label>
                   <textarea id="ct-msg" name="message" required rows={6} className="input-field resize-none" />
                 </div>
                 {error && (
-                  <p className="text-sm text-copper-dark" role="alert">{error}</p>
+                  <p className="text-sm text-accent-hover" role="alert">{error}</p>
                 )}
                 <button type="submit" disabled={busy} className="btn-primary">
                   {busy
@@ -176,18 +176,18 @@ export default function Contact() {
         <div className="body-item space-y-4">
           {INFO.map(({ Icon, label, value }) => (
             <div key={label} className="card-surface flex items-start gap-4 p-6">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream">
-                <Icon className="h-5 w-5 text-copper" />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-alt">
+                <Icon className="h-5 w-5 text-accent" />
               </span>
               <div>
-                <p className="eyebrow text-copper">{label}</p>
-                <p className="mt-1.5 text-sm text-charcoal/75">{value}</p>
+                <p className="eyebrow text-accent">{label}</p>
+                <p className="mt-1.5 text-sm text-ink/75">{value}</p>
               </div>
             </div>
           ))}
 
           {/* Map placeholder */}
-          <div className="overflow-hidden rounded-xl2 bg-cream aspect-[4/3] relative">
+          <div className="overflow-hidden rounded-xl2 bg-surface-alt aspect-[4/3] relative">
             <img
               src={t('info', 'mapImage', 'https://images.unsplash.com/photo-1551190822-a9ce113ac100?w=900&auto=format&fit=crop&q=80')}
               alt="Facility location"
@@ -195,7 +195,7 @@ export default function Contact() {
               className="h-full w-full object-cover opacity-80"
             />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="bg-white/90 backdrop-blur rounded-full px-5 py-2.5 text-sm font-medium text-walnut shadow-soft">
+              <div className="bg-white/90 backdrop-blur rounded-full px-5 py-2.5 text-sm font-medium text-ink shadow-soft">
                 {t('info', 'mapLabel', 'Sialkot, Pakistan')}
               </div>
             </div>

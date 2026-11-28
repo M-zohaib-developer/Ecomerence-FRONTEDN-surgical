@@ -97,7 +97,7 @@ export default function Faq() {
 
       {/* FAQ list */}
       <section ref={listRef} className="container-editorial max-w-3xl py-14 lg:py-20">
-        <div className="divide-y divide-walnut/10 border-y border-walnut/10">
+        <div className="divide-y divide-line border-y border-line">
           {faqs.map((f, i) => (
             <div key={f.q} className="faq-item">
               <button
@@ -106,7 +106,7 @@ export default function Faq() {
                 className="flex w-full items-center justify-between gap-6 py-6 text-left group"
               >
                 <span className={`font-display text-lg sm:text-xl transition-colors duration-200 ${
-                  open === i ? 'text-copper' : 'text-walnut group-hover:text-copper'
+                  open === i ? 'text-accent' : 'text-ink group-hover:text-accent'
                 }`}>
                   {f.q}
                 </span>
@@ -116,7 +116,7 @@ export default function Faq() {
                   className="shrink-0"
                 >
                   <ChevronDown className={`h-5 w-5 transition-colors ${
-                    open === i ? 'text-copper' : 'text-walnut/50'
+                    open === i ? 'text-accent' : 'text-ink/50'
                   }`} />
                 </motion.span>
               </button>
@@ -131,7 +131,7 @@ export default function Faq() {
                     transition={{ duration: 0.38, ease: EASE_OUT }}
                     className="overflow-hidden"
                   >
-                    <p className="pb-6 text-sm leading-relaxed text-charcoal/65 max-w-2xl">
+                    <p className="pb-6 text-sm leading-relaxed text-muted max-w-2xl">
                       {f.a}
                     </p>
                   </motion.div>
@@ -142,11 +142,11 @@ export default function Faq() {
         </div>
 
         <div className="mt-12 text-center">
-          <p className="text-charcoal/60">
+          <p className="text-muted">
             Still curious?{' '}
             <Link
               to="/contact"
-              className="font-medium text-copper underline underline-offset-4 hover:text-copper-dark transition-colors"
+              className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover transition-colors"
             >
               Write to us
             </Link>

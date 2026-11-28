@@ -65,19 +65,19 @@ export default function Orders() {
 
   return (
     <section ref={pageRef} className="container-editorial py-14 lg:py-20">
-      <p className="page-line eyebrow text-copper">Your Orders</p>
-      <h1 className="page-line mt-3 font-display text-4xl font-medium text-walnut sm:text-5xl">
+      <p className="page-line eyebrow text-accent">Your Orders</p>
+      <h1 className="page-line mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
         Order History
       </h1>
 
       {loading ? (
         <div className="mt-10 space-y-4">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl2 bg-cream" />
+            <div key={i} className="h-24 animate-pulse rounded-xl2 bg-surface-alt" />
           ))}
         </div>
       ) : error ? (
-        <p className="mt-10 text-sm text-copper-dark">
+        <p className="mt-10 text-sm text-accent-hover">
           We couldn't load your orders. Please refresh.
         </p>
       ) : orders.length === 0 ? (
@@ -87,11 +87,11 @@ export default function Orders() {
           transition={{ duration: 0.6, ease: EASE_OUT }}
           className="mt-12 flex flex-col items-center text-center"
         >
-          <div className="grid h-28 w-28 place-items-center rounded-full bg-cream">
-            <Package className="h-12 w-12 text-walnut/30" strokeWidth={1.1} />
+          <div className="grid h-28 w-28 place-items-center rounded-full bg-surface-alt">
+            <Package className="h-12 w-12 text-ink/30" strokeWidth={1.1} />
           </div>
-          <p className="mt-6 font-display text-2xl text-walnut">No orders yet</p>
-          <p className="mt-2 max-w-xs text-sm text-charcoal/55">
+          <p className="mt-6 font-display text-2xl text-ink">No orders yet</p>
+          <p className="mt-2 max-w-xs text-sm text-muted">
             Orders placed on this device will appear here.
           </p>
           <Link to="/shop" className="btn-primary mt-6">Start Shopping</Link>
@@ -107,23 +107,23 @@ export default function Orders() {
                 transition={{ duration: 0.55, delay: i * 0.08, ease: EASE_OUT }}
                 className="card-surface overflow-hidden"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-walnut/10 bg-cream/50 px-6 py-4 text-sm">
-                  <span className="font-medium text-walnut">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-alt/50 px-6 py-4 text-sm">
+                  <span className="font-medium text-ink">
                     #{o.id.slice(0, 8).toUpperCase()}
                   </span>
-                  <span className="text-charcoal/55">
+                  <span className="text-muted">
                     {new Date(o.createdAt).toLocaleDateString('en-GB', {
                       day: 'numeric', month: 'long', year: 'numeric',
                     })}
                   </span>
-                  <span className="rounded-full bg-forest px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-ivory">
+                  <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-white">
                     {o.status}
                   </span>
                 </div>
 
                 <div className="space-y-2 px-6 py-4 text-sm">
                   {(o.items ?? []).map((item) => (
-                    <p key={item.id} className="flex justify-between gap-3 text-charcoal/70">
+                    <p key={item.id} className="flex justify-between gap-3 text-ink">
                       <span>
                         {item.quantity} × {item.productName}
                         {item.variant ? ` — ${item.variant}` : ''}
@@ -131,7 +131,7 @@ export default function Orders() {
                       <span>{formatPrice(item.unitPrice * item.quantity)}</span>
                     </p>
                   ))}
-                  <p className="flex justify-between border-t border-walnut/10 pt-3 font-medium text-walnut">
+                  <p className="flex justify-between border-t border-line pt-3 font-medium text-ink">
                     <span>
                       Total (incl.{' '}
                       {o.shipping === 0 ? 'free' : formatPrice(o.shipping)} shipping)
