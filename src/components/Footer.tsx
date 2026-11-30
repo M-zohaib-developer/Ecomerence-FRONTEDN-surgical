@@ -8,6 +8,7 @@ import {
 import { api } from '@/lib/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useContent } from '@/lib/useContent';
+import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 
 /* ── Nav structure (component-level — stable nav, not editable copy) ── */
 const COLUMNS = [
@@ -58,6 +59,7 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 /* ═════════════════════════════════════════════════════════════════ */
 export default function Footer() {
   const { t }                   = useContent('global');
+  const { settings }            = useStoreSettings();
   const [email, setEmail]       = useState('');
   const [subState, setSubState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const { toast }               = useToast();
@@ -99,11 +101,22 @@ export default function Footer() {
           {/* ── Brand column ── */}
           <div className="lg:col-span-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-on-accent font-semibold text-[16px]" aria-hidden>
-                SP
-              </span>
+              {(() => {
+                const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+                const logoUrl = settings.storeLogo
+                  ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
+                  : '';
+                const initials = settings.storeName.split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || 'SP';
+                return logoUrl ? (
+                  <img src={logoUrl} alt={settings.storeName} className="h-10 w-10 rounded-md object-contain" />
+                ) : (
+                  <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-on-accent font-semibold text-[16px]" aria-hidden>
+                    {initials}
+                  </span>
+                );
+              })()}
               <span className="font-display text-[28px] font-semibold tracking-tightest text-white leading-none">
-                Surgi<span className="text-accent">Pro</span>
+                {settings.storeName}
               </span>
             </Link>
 
@@ -116,18 +129,18 @@ export default function Footer() {
             <ul className="mt-8 space-y-3 text-[13.5px]">
               <li className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 text-accent shrink-0" />
-                <span className="text-white/70">{t('footer', 'address', 'Industrial Area, Sialkot 51310, Pakistan')}</span>
+                <span className="text-white/70">{settings.storeAddress}</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 text-accent shrink-0" />
-                <a href="tel:+92521234567" className="text-white/70 hover:text-white transition-colors">
-                  {t('footer', 'phone', '+92 52 123 4567')}
+                <a href={`tel:${settings.storePhone.replace(/\s+/g, '')}`} className="text-white/70 hover:text-white transition-colors">
+                  {settings.storePhone}
                 </a>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-accent shrink-0" />
-                <a href="mailto:info@surgipro.com" className="text-white/70 hover:text-white transition-colors">
-                  {t('footer', 'email', 'info@surgipro.com')}
+                <a href={`mailto:${settings.storeEmail}`} className="text-white/70 hover:text-white transition-colors">
+                  {settings.storeEmail}
                 </a>
               </li>
             </ul>
@@ -238,27 +251,36 @@ export default function Footer() {
         {/* ═══ BOTTOM BAR ═══ */}
         <div className="mt-16 pt-8 border-t border-white/10 flex flex-col-reverse gap-6 md:flex-row items-center justify-between">
           <p className="text-[12px] text-white/45">
-            &copy; {new Date().getFullYear()} SurgiPro Instruments. {t('footer', 'copy', 'Precision crafted. Surgeon approved.')}
+            &copy; {new Date().getFullYear()} {settings.storeName}. {t('footer', 'copy', 'Precision crafted. Surgeon approved.')}
           </p>
 
           <div className="flex items-center gap-2">
-            {SOCIALS.map(({ icon: Icon, label, key }) => (
-              <a
-                key={label}
-                href={t('socials', `${key}_url`, '#')}
-                aria-label={label}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-all duration-200 hover:border-accent hover:bg-accent hover:text-on-accent"
-              >
-                <Icon size={15} />
-              </a>
-            ))}
+            {SOCIALS.map(({ icon: Icon, label, key }) => {
+              const settingsKey = `social${key.charAt(0).toUpperCase()}${key.slice(1)}` as keyof typeof settings;
+              const url = (settings[settingsKey] as string) || t('socials', `${key}_url`, '#');
+              if (!url || url === '#') return null;
+              return (
+                <a
+                  key={label}
+                  href={url}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-all duration-200 hover:border-accent hover:bg-accent hover:text-on-accent"
+                >
+                  <Icon size={15} />
+                </a>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-5 text-[12px] text-white/50">
-            <Link to="/faq" className="hover:text-white transition-colors">Privacy</Link>
-            <Link to="/faq" className="hover:text-white transition-colors">Terms</Link>
+            <Link to="/shipping-policy" className="hover:text-white transition-colors">Shipping</Link>
+            <Link to="/return-policy" className="hover:text-white transition-colors">Returns</Link>
+            <Link to="/warranty" className="hover:text-white transition-colors">Warranty</Link>
+            <Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
+            <Link to="/faq" className="hover:text-white transition-colors">FAQ</Link>
             <Link to="/contact" className="hover:text-white transition-colors">Support</Link>
           </div>
         </div>

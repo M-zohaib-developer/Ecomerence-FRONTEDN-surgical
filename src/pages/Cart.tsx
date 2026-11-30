@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
+import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { formatPrice } from '@/lib/format';
 import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -11,7 +12,9 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 export default function Cart() {
   const { lines, count, subtotal, updateQuantity, removeLine, loading } = useCart();
-  const shipping  = subtotal >= 150 || subtotal === 0 ? 0 : 12;
+  const { settings } = useStoreSettings();
+  const FREE_SHIP = settings.freeShippingThreshold;
+  const shipping  = (FREE_SHIP > 0 && subtotal >= FREE_SHIP) || subtotal === 0 ? 0 : 12;
   const pageRef   = useRef<HTMLElement>(null);
   const reduced   = useReducedMotion();
 
@@ -171,7 +174,7 @@ export default function Cart() {
               Proceed to Checkout
             </Link>
             <p className="mt-3 text-center text-xs text-subtle">
-              Free EU shipping on orders over €150
+              Free shipping on orders over {formatPrice(FREE_SHIP)}
             </p>
           </aside>
         </div>

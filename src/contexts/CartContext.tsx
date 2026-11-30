@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { CartLine, Product } from '@/lib/types';
+import { useStoreSettings } from './StoreSettingsContext';
 
 interface CartContextValue {
   lines: CartLine[];
@@ -15,6 +16,10 @@ interface CartContextValue {
   updateQuantity: (lineId: string, qty: number) => Promise<void>;
   removeLine: (lineId: string) => Promise<void>;
   clearCart: () => Promise<void>;
+  loginModalOpen: boolean;
+  closeLoginModal: () => void;
+  onLoginSuccess: () => void;
+  loginModalMessage: string;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -55,6 +60,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginModalMessage, setLoginModalMessage] = useState('');
+  const { settings } = useStoreSettings();
+  const loginRequired = settings.loginRequiredForCart;
+  const pendingAdd = useRef<{ product: Product; variant: string | null; qty: number } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,7 +77,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const addToCart = useCallback(
+  const doAdd = useCallback(
     async (product: Product, variant: string | null = null, qty = 1) => {
       try {
         const data = await api.post<any[]>('/cart', {
@@ -81,6 +91,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const addToCart = useCallback(
+    async (product: Product, variant: string | null = null, qty = 1) => {
+      const token = localStorage.getItem('auth-token');
+      if (loginRequired && !token) {
+        pendingAdd.current = { product, variant, qty };
+        setLoginModalMessage('Please sign in to add items to your cart');
+        setLoginModalOpen(true);
+        return;
+      }
+      await doAdd(product, variant, qty);
+    },
+    [loginRequired, doAdd]
+  );
+
+  const onLoginSuccess = useCallback(() => {
+    setLoginModalOpen(false);
+    if (pendingAdd.current) {
+      const { product, variant, qty } = pendingAdd.current;
+      pendingAdd.current = null;
+      doAdd(product, variant, qty);
+    }
+  }, [doAdd]);
+
+  const closeLoginModal = useCallback(() => {
+    setLoginModalOpen(false);
+    pendingAdd.current = null;
+  }, []);
 
   const removeLine = useCallback(async (lineId: string) => {
     setLines((prev) => prev.filter((l) => l.id !== lineId));
@@ -127,8 +165,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       removeLine,
       clearCart,
+      loginModalOpen,
+      closeLoginModal,
+      onLoginSuccess,
+      loginModalMessage,
     }),
-    [lines, isOpen, loading, addToCart, updateQuantity, removeLine, clearCart]
+    [lines, isOpen, loading, addToCart, updateQuantity, removeLine, clearCart, loginModalOpen, closeLoginModal, onLoginSuccess, loginModalMessage]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

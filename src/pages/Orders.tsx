@@ -77,9 +77,25 @@ export default function Orders() {
           ))}
         </div>
       ) : error ? (
-        <p className="mt-10 text-sm text-accent-hover">
-          We couldn't load your orders. Please refresh.
+        <p className="mt-10 text-sm text-sale">
+          We couldn't load your orders. Please refresh the page.
         </p>
+      ) : !user ? (
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: EASE_OUT }}
+          className="mt-12 flex flex-col items-center text-center"
+        >
+          <div className="grid h-28 w-28 place-items-center rounded-full bg-surface-alt">
+            <Package className="h-12 w-12 text-ink/30" strokeWidth={1.1} />
+          </div>
+          <p className="mt-6 font-display text-2xl text-ink">Please log in</p>
+          <p className="mt-2 max-w-xs text-sm text-muted">
+            Log in to your account to see your order history.
+          </p>
+          <Link to="/login" className="btn-primary mt-6">Log In</Link>
+        </motion.div>
       ) : orders.length === 0 ? (
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 24 }}
@@ -92,7 +108,7 @@ export default function Orders() {
           </div>
           <p className="mt-6 font-display text-2xl text-ink">No orders yet</p>
           <p className="mt-2 max-w-xs text-sm text-muted">
-            Orders placed on this device will appear here.
+            When you place an order, it will appear here.
           </p>
           <Link to="/shop" className="btn-primary mt-6">Start Shopping</Link>
         </motion.div>

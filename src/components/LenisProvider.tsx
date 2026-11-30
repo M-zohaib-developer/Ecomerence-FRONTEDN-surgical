@@ -2,23 +2,31 @@
  * LenisProvider
  *
  * Mounts at the top of the React tree (inside App).
- * Creates the Lenis instance once, wires it to GSAP's RAF loop,
- * and destroys it cleanly on unmount.
- *
- * No context value is exposed — components that need the instance
- * call getLenis() from @/lib/lenis directly.
+ * Creates the Lenis instance for storefront pages and destroys it
+ * on admin routes — the admin panel uses native overflow scrolling.
  */
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { createLenis, destroyLenis } from '@/lib/lenis';
+import { useLocation } from 'react-router-dom';
+import { createLenis, destroyLenis, getLenis } from '@/lib/lenis';
 
 export default function LenisProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith('/admin');
+
   useEffect(() => {
-    createLenis();
+    if (isAdmin) {
+      if (getLenis()) destroyLenis();
+      document.documentElement.classList.remove('lenis', 'lenis-smooth');
+      return;
+    }
+
+    if (!getLenis()) createLenis();
+
     return () => {
       destroyLenis();
     };
-  }, []);
+  }, [isAdmin]);
 
   return <>{children}</>;
 }

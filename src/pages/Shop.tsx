@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, X } from 'lucide-react';
 import { gsap } from '@/lib/gsap';
 import { useProducts } from '@/lib/useProducts';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -121,7 +121,7 @@ export default function Shop() {
         <p className="eyebrow-plain">Max Price</p>
         <div className="mt-5">
           <div className="flex items-baseline justify-between">
-            <span className="font-display text-[20px] font-semibold text-ink">€{maxPrice}</span>
+            <span className="font-display text-[20px] font-semibold text-ink">${maxPrice}</span>
             <span className="font-mono text-[10.5px] uppercase tracking-widest2 text-subtle">max</span>
           </div>
           <input
@@ -135,7 +135,7 @@ export default function Shop() {
             aria-label="Maximum price"
           />
           <div className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-widest2 text-subtle">
-            <span>€80</span><span>€1,600</span>
+            <span>$80</span><span>$1,600</span>
           </div>
         </div>
       </div>
@@ -233,16 +233,6 @@ export default function Shop() {
                 <span className="hidden sm:inline">Showing</span>
                 <span className="font-semibold text-ink">{filtered.length}</span>
                 <span>instruments</span>
-              </div>
-
-              {/* View mode (visual only, for now) */}
-              <div className="ml-auto flex items-center gap-1 rounded-full border border-line p-1">
-                <button className="grid h-7 w-7 place-items-center rounded-full bg-primary text-on-primary" aria-label="Grid view">
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </button>
-                <button className="grid h-7 w-7 place-items-center rounded-full text-muted hover:text-ink" aria-label="List view" disabled>
-                  <List className="h-3.5 w-3.5" />
-                </button>
               </div>
 
               {/* Sort */}

@@ -37,6 +37,11 @@ export default {
         'on-primary': 'rgb(var(--rgb-on-primary) / <alpha-value>)',
         'on-accent':  'rgb(var(--rgb-on-accent) / <alpha-value>)',
 
+        footer:  'rgb(var(--rgb-footer) / <alpha-value>)',
+        sale:    'rgb(var(--rgb-sale) / <alpha-value>)',
+        success: 'rgb(var(--rgb-success) / <alpha-value>)',
+        warning: 'rgb(var(--rgb-warning) / <alpha-value>)',
+
         // ─── LEGACY ALIASES (wood-era → remapped to medical palette) ───
         // Kept so existing components render without breaking during
         // the phased redesign. Deprecated — migrate off these over time.

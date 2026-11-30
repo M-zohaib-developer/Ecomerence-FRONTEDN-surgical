@@ -489,7 +489,7 @@ export default function ProductDetail() {
           {/* Delivery promises */}
           <div className="mt-6 grid gap-3 text-sm text-muted sm:grid-cols-3">
             <p className="flex items-center gap-2">
-              <Truck       className="h-4 w-4 text-accent shrink-0" /> Free EU shipping €150+
+              <Truck       className="h-4 w-4 text-accent shrink-0" /> Free shipping $150+
             </p>
             <p className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-accent shrink-0" /> 25-year guarantee

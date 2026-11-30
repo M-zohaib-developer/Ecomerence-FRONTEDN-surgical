@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { formatPrice } from '@/lib/format';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -50,10 +51,11 @@ export default function CartDrawer() {
     updateQuantity, removeLine,
   } = useCart();
   const { toast }   = useToast();
+  const { settings } = useStoreSettings();
   const reduced     = useReducedMotion();
-  const FREE_SHIP   = 150;
-  const progress    = Math.min(100, (subtotal / FREE_SHIP) * 100);
-  const shipping    = subtotal >= FREE_SHIP || subtotal === 0 ? 0 : 12;
+  const FREE_SHIP   = settings.freeShippingThreshold;
+  const progress    = FREE_SHIP > 0 ? Math.min(100, (subtotal / FREE_SHIP) * 100) : 100;
+  const shipping    = (FREE_SHIP > 0 && subtotal >= FREE_SHIP) || subtotal === 0 ? 0 : 12;
 
   /* Escape key + body scroll lock */
   useEffect(() => {
@@ -340,7 +342,7 @@ export default function CartDrawer() {
                   </div>
 
                   <p className="mt-1 text-xs text-subtle">
-                    Shipping {shipping === 0 ? 'free' : `€${shipping}`} · taxes calculated at checkout.
+                    Shipping {shipping === 0 ? 'free' : formatPrice(shipping)} · taxes calculated at checkout.
                   </p>
 
                   <Link

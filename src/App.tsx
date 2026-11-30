@@ -1,37 +1,57 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CartProvider } from '@/contexts/CartContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { StoreSettingsProvider, useStoreSettings } from '@/contexts/StoreSettingsContext';
 import LenisProvider from '@/components/LenisProvider';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
+import LoginModal from '@/components/LoginModal';
 import PageTransition from '@/components/PageTransition';
 import { getLenis } from '@/lib/lenis';
-import Home from '@/pages/Home';
-import Shop from '@/pages/Shop';
-import ProductDetail from '@/pages/ProductDetail';
-import Cart from '@/pages/Cart';
-import Checkout from '@/pages/Checkout';
-import Wishlist from '@/pages/Wishlist';
-import About from '@/pages/About';
-import Craftsmanship from '@/pages/Craftsmanship';
-import Collections from '@/pages/Collections';
-import Contact from '@/pages/Contact';
-import Faq from '@/pages/Faq';
-import Login from '@/pages/Login';
-import Account from '@/pages/Account';
-import Orders from '@/pages/Orders';
+import { useCart } from '@/contexts/CartContext';
+import { setCurrencyConfig } from '@/lib/format';
+
+const Home           = lazy(() => import('@/pages/Home'));
+const Shop           = lazy(() => import('@/pages/Shop'));
+const ProductDetail  = lazy(() => import('@/pages/ProductDetail'));
+const Cart           = lazy(() => import('@/pages/Cart'));
+const Checkout       = lazy(() => import('@/pages/Checkout'));
+const Wishlist       = lazy(() => import('@/pages/Wishlist'));
+const About          = lazy(() => import('@/pages/About'));
+const Craftsmanship  = lazy(() => import('@/pages/Craftsmanship'));
+const Collections    = lazy(() => import('@/pages/Collections'));
+const Contact        = lazy(() => import('@/pages/Contact'));
+const Faq            = lazy(() => import('@/pages/Faq'));
+const Login          = lazy(() => import('@/pages/Login'));
+const Account        = lazy(() => import('@/pages/Account'));
+const Orders         = lazy(() => import('@/pages/Orders'));
+const NotFound       = lazy(() => import('@/pages/NotFound'));
+const PolicyPage     = lazy(() => import('@/pages/PolicyPage'));
+
+/* ── Admin panel (lazy-loaded) ── */
+const AdminLayout       = lazy(() => import('@/admin/AdminLayout'));
+const AdminDashboard    = lazy(() => import('@/admin/Dashboard'));
+const AdminProducts     = lazy(() => import('@/admin/Products'));
+const AdminCategories   = lazy(() => import('@/admin/Categories'));
+const AdminCollections  = lazy(() => import('@/admin/Collections'));
+const AdminOrders       = lazy(() => import('@/admin/Orders'));
+const AdminContent          = lazy(() => import('@/admin/Content'));
+const AdminStoreSettings    = lazy(() => import('@/admin/StoreSettings'));
+const AdminHomepageSections = lazy(() => import('@/admin/HomepageSections'));
+const AdminUsers            = lazy(() => import('@/admin/Users'));
+const AdminReviews      = lazy(() => import('@/admin/Reviews'));
+const AdminContact      = lazy(() => import('@/admin/ContactMessages'));
+const AdminNewsletter   = lazy(() => import('@/admin/Newsletter'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    // Use Lenis immediate scroll-to on route change so smooth scrolling
-    // doesn't animate from the old page position to the top
     const lenis = getLenis();
     if (lenis) {
       lenis.scrollTo(0, { immediate: true });
@@ -42,37 +62,136 @@ function ScrollToTop() {
   return null;
 }
 
-/** Inner shell needs useLocation, so it lives inside BrowserRouter */
-function AppShell() {
-  const location = useLocation();
+function PageLoader() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+    </div>
+  );
+}
 
+/** Syncs store settings → currency formatter + CSS custom properties + favicon */
+function SettingsSync() {
+  const { settings } = useStoreSettings();
+
+  useEffect(() => {
+    setCurrencyConfig(settings.storeCurrency, settings.storeCurrencySymbol);
+  }, [settings.storeCurrency, settings.storeCurrencySymbol]);
+
+  useEffect(() => {
+    if (!settings.primaryColor && !settings.accentColor) return;
+    const root = document.documentElement;
+    const hexToRgb = (hex: string): string | null => {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? `${parseInt(m[1], 16)} ${parseInt(m[2], 16)} ${parseInt(m[3], 16)}` : null;
+    };
+    if (settings.primaryColor) {
+      const rgb = hexToRgb(settings.primaryColor);
+      if (rgb) root.style.setProperty('--rgb-primary', rgb);
+    }
+    if (settings.accentColor) {
+      const rgb = hexToRgb(settings.accentColor);
+      if (rgb) root.style.setProperty('--rgb-accent', rgb);
+    }
+  }, [settings.primaryColor, settings.accentColor]);
+
+  useEffect(() => {
+    const src = settings.storeFavicon || settings.storeLogo;
+    if (!src) return;
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+      || document.createElement('link');
+    link.rel = 'icon';
+    const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+    link.href = src.startsWith('http') ? src : `${API_HOST}${src}`;
+    if (!link.parentNode) document.head.appendChild(link);
+  }, [settings.storeFavicon, settings.storeLogo]);
+
+  useEffect(() => {
+    if (settings.storeName) document.title = settings.storeName;
+  }, [settings.storeName]);
+
+  return null;
+}
+
+/** Login gate modal — renders inside CartProvider */
+function CartLoginModal() {
+  const { loginModalOpen, closeLoginModal, onLoginSuccess, loginModalMessage } = useCart();
+  return (
+    <LoginModal
+      open={loginModalOpen}
+      onClose={closeLoginModal}
+      onSuccess={onLoginSuccess}
+      message={loginModalMessage}
+    />
+  );
+}
+
+/** Storefront shell — Header, Footer, page transitions */
+function StorefrontShell() {
+  const location = useLocation();
   return (
     <>
-      <ScrollToTop />
+      <SettingsSync />
       <Header />
       <main>
-        <AnimatePresence mode="wait" initial={false}>
-          <Routes location={location} key={location.pathname}>
-            <Route path="/"              element={<PageTransition><Home /></PageTransition>} />
-            <Route path="/shop"          element={<PageTransition><Shop /></PageTransition>} />
-            <Route path="/product/:slug" element={<PageTransition><ProductDetail /></PageTransition>} />
-            <Route path="/cart"          element={<PageTransition><Cart /></PageTransition>} />
-            <Route path="/checkout"      element={<PageTransition><Checkout /></PageTransition>} />
-            <Route path="/wishlist"      element={<PageTransition><Wishlist /></PageTransition>} />
-            <Route path="/about"         element={<PageTransition><About /></PageTransition>} />
-            <Route path="/craftsmanship" element={<PageTransition><Craftsmanship /></PageTransition>} />
-            <Route path="/collections"   element={<PageTransition><Collections /></PageTransition>} />
-            <Route path="/contact"       element={<PageTransition><Contact /></PageTransition>} />
-            <Route path="/faq"           element={<PageTransition><Faq /></PageTransition>} />
-            <Route path="/login"         element={<PageTransition><Login /></PageTransition>} />
-            <Route path="/account"       element={<PageTransition><Account /></PageTransition>} />
-            <Route path="/orders"        element={<PageTransition><Orders /></PageTransition>} />
-            <Route path="*"              element={<PageTransition><Home /></PageTransition>} />
-          </Routes>
-        </AnimatePresence>
+        <Suspense fallback={<PageLoader />}>
+          <AnimatePresence mode="wait" initial={false}>
+            <Routes location={location} key={location.pathname}>
+              <Route path="/"              element={<PageTransition><Home /></PageTransition>} />
+              <Route path="/shop"          element={<PageTransition><Shop /></PageTransition>} />
+              <Route path="/product/:slug" element={<PageTransition><ProductDetail /></PageTransition>} />
+              <Route path="/cart"          element={<PageTransition><Cart /></PageTransition>} />
+              <Route path="/checkout"      element={<PageTransition><Checkout /></PageTransition>} />
+              <Route path="/wishlist"      element={<PageTransition><Wishlist /></PageTransition>} />
+              <Route path="/about"         element={<PageTransition><About /></PageTransition>} />
+              <Route path="/craftsmanship" element={<PageTransition><Craftsmanship /></PageTransition>} />
+              <Route path="/collections"   element={<PageTransition><Collections /></PageTransition>} />
+              <Route path="/contact"       element={<PageTransition><Contact /></PageTransition>} />
+              <Route path="/faq"           element={<PageTransition><Faq /></PageTransition>} />
+              <Route path="/shipping-policy" element={<PageTransition><PolicyPage type="shipping" /></PageTransition>} />
+              <Route path="/return-policy"   element={<PageTransition><PolicyPage type="return" /></PageTransition>} />
+              <Route path="/warranty"        element={<PageTransition><PolicyPage type="warranty" /></PageTransition>} />
+              <Route path="/privacy-policy" element={<PageTransition><PolicyPage type="privacy" /></PageTransition>} />
+              <Route path="/terms"          element={<PageTransition><PolicyPage type="terms" /></PageTransition>} />
+              <Route path="/login"         element={<PageTransition><Login /></PageTransition>} />
+              <Route path="/account"       element={<PageTransition><Account /></PageTransition>} />
+              <Route path="/orders"        element={<PageTransition><Orders /></PageTransition>} />
+              <Route path="*"              element={<PageTransition><NotFound /></PageTransition>} />
+            </Routes>
+          </AnimatePresence>
+        </Suspense>
       </main>
       <Footer />
       <CartDrawer />
+      <CartLoginModal />
+    </>
+  );
+}
+
+/** Root routing — admin gets its own shell, everything else uses storefront */
+function AppRouter() {
+  return (
+    <>
+      <ScrollToTop />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="categories" element={<AdminCategories />} />
+            <Route path="collections" element={<AdminCollections />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="content" element={<AdminContent />} />
+            <Route path="store-settings" element={<AdminStoreSettings />} />
+            <Route path="homepage-sections" element={<AdminHomepageSections />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="reviews" element={<AdminReviews />} />
+            <Route path="contact" element={<AdminContact />} />
+            <Route path="newsletter" element={<AdminNewsletter />} />
+          </Route>
+          <Route path="*" element={<StorefrontShell />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }
@@ -81,17 +200,19 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
-        <LenisProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <AuthProvider>
-                <ToastProvider>
-                  <AppShell />
-                </ToastProvider>
-              </AuthProvider>
-            </WishlistProvider>
-          </CartProvider>
-        </LenisProvider>
+        <StoreSettingsProvider>
+          <LenisProvider>
+            <CartProvider>
+              <WishlistProvider>
+                <AuthProvider>
+                  <ToastProvider>
+                    <AppRouter />
+                  </ToastProvider>
+                </AuthProvider>
+              </WishlistProvider>
+            </CartProvider>
+          </LenisProvider>
+        </StoreSettingsProvider>
       </ThemeProvider>
     </BrowserRouter>
   );

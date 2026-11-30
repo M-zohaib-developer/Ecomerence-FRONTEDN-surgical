@@ -74,26 +74,25 @@ export default function About() {
       {/* Hero */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[380px] items-center overflow-hidden bg-[#1C0E07] md:min-h-[420px]"
+        className="relative flex min-h-[380px] items-center overflow-hidden bg-footer md:min-h-[420px]"
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80')}')` }}
         />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #1C0E07 0%, rgba(28,14,7,0.92) 38%, rgba(28,14,7,0.55) 62%, rgba(28,14,7,0.0) 100%)' }} />
-        <div className="relative z-10 px-6 py-20 md:px-12 lg:px-20">
+        <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
+        <div className="container-editorial relative z-10 py-20">
           <div className="max-w-xl">
-            <div className="hero-line mb-5 flex items-center gap-5">
-              <span className="text-xs font-medium uppercase tracking-[0.3em] text-[#D58A5B]">{t('hero', 'eyebrow', 'About SurgiPro')}</span>
-              <span className="h-px w-20 bg-[#A76B46]/60" />
-            </div>
-            <h1 className="hero-line font-display text-6xl font-medium leading-none text-[#F8F1E7] md:text-7xl lg:text-8xl" dangerouslySetInnerHTML={{ __html: t('hero', 'title', 'A forge before<br class="hidden sm:block" /> it was a brand.') }} />
-            <p className="hero-line mt-5 max-w-sm text-sm leading-7 text-[#D7C8B8] md:text-base">
+            <p className="hero-line eyebrow" style={{ color: 'rgb(var(--rgb-accent))' }}>
+              {t('hero', 'eyebrow', 'About SurgiPro')}
+            </p>
+            <h1 className="hero-line mt-5 font-display text-[48px] font-medium leading-[0.98] tracking-tightest text-white sm:text-[64px] lg:text-[76px]" dangerouslySetInnerHTML={{ __html: t('hero', 'title', 'A forge before<br class="hidden sm:block" /> it was a brand.') }} />
+            <p className="hero-line mt-5 max-w-sm text-[15px] leading-relaxed text-white/70 md:text-base">
               {t('hero', 'subtitle', 'SurgiPro began in 2014 in Sialkot, Pakistan — the world capital of surgical instrument manufacturing. Today we serve hospitals in 40+ countries with the same commitment to precision.')}
             </p>
             <a
               href="#story"
-              className="hero-line group mt-8 inline-flex items-center gap-3 rounded-full border border-[#C77D4F] px-7 py-3 text-sm font-medium text-[#E59A65] transition-all duration-300 hover:bg-[#C77D4F] hover:text-white"
+              className="hero-line btn-accent mt-8 inline-flex"
             >
               {t('hero', 'cta', 'Our Story')}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6"/></svg>

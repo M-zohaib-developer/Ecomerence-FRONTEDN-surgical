@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F2E4A"/>
+      <stop offset="100%" stop-color="#122A3E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="0" y="590" width="1200" height="40" fill="url(#accent)"/>
+  <rect x="80" y="80" width="64" height="64" rx="14" fill="#0F766E"/>
+  <text x="112" y="122" font-family="Georgia, serif" font-size="28" fill="#F0FDFA" text-anchor="middle" font-weight="bold">SP</text>
+  <text x="160" y="118" font-family="Georgia, serif" font-size="28" fill="#F0FDFA" font-weight="600">SurgiPro</text>
+  <text x="80" y="260" font-family="Georgia, serif" font-size="56" fill="#FFFFFF" font-weight="700">Professional Surgical</text>
+  <text x="80" y="330" font-family="Georgia, serif" font-size="56" fill="#FFFFFF" font-weight="700">Instruments</text>
+  <text x="80" y="390" font-family="Arial, sans-serif" font-size="22" fill="#94A3B8">Precision-crafted from German stainless steel</text>
+  <text x="80" y="425" font-family="Arial, sans-serif" font-size="22" fill="#94A3B8">Trusted by surgeons worldwide</text>
+  <rect x="80" y="470" width="180" height="44" rx="22" fill="url(#accent)"/>
+  <text x="170" y="498" font-family="Arial, sans-serif" font-size="16" fill="#FFFFFF" text-anchor="middle" font-weight="600">Shop Now</text>
+  <text x="300" y="498" font-family="Arial, sans-serif" font-size="14" fill="#64748B">ISO 13485 Certified</text>
+  <circle cx="285" cy="493" r="3" fill="#0D9488"/>
+  <!-- Decorative surgical instrument silhouettes -->
+  <g transform="translate(850, 150)" opacity="0.12">
+    <ellipse cx="80" cy="200" rx="8" ry="180" fill="#14B8A6"/>
+    <ellipse cx="120" cy="200" rx="8" ry="160" fill="#14B8A6"/>
+    <ellipse cx="160" cy="200" rx="6" ry="140" fill="#14B8A6"/>
+    <ellipse cx="40" cy="200" rx="10" ry="170" fill="#14B8A6"/>
+  </g>
+</svg>

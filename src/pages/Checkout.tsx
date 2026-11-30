@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Loader } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
+import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 import { gsap } from '@/lib/gsap';
@@ -29,7 +30,9 @@ export default function Checkout() {
   const [error, setError]         = useState<string | null>(null);
   const [orderId, setOrderId]     = useState<string | null>(null);
 
-  const shipping = subtotal >= 150 || subtotal === 0 ? 0 : 12;
+  const { settings } = useStoreSettings();
+  const FREE_SHIP = settings.freeShippingThreshold;
+  const shipping = (FREE_SHIP > 0 && subtotal >= FREE_SHIP) || subtotal === 0 ? 0 : 12;
   const set = (key: keyof FormState) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -110,7 +113,7 @@ export default function Checkout() {
             <span className="font-medium text-ink">
               #{orderId.slice(0, 8).toUpperCase()}
             </span>{' '}
-            is confirmed. Our makers have been notified — you'll receive a shipping note by email.
+            is confirmed. Our team is preparing your order — you'll receive a shipping confirmation by email.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/orders" className="btn-primary">View Order History</Link>
@@ -125,7 +128,7 @@ export default function Checkout() {
     return (
       <section className="container-editorial py-24 text-center">
         <h1 className="font-display text-3xl text-ink">Nothing to check out</h1>
-        <p className="mt-3 text-muted">Add a piece to your cart first.</p>
+        <p className="mt-3 text-muted">Add an item to your cart first.</p>
         <Link to="/shop" className="btn-primary mt-6">Explore the Shop</Link>
       </section>
     );
@@ -198,7 +201,7 @@ export default function Checkout() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
-                className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent-hover"
+                className="rounded-xl border border-sale/30 bg-sale/5 px-4 py-3 text-sm text-sale"
               >
                 {error}
               </motion.p>

@@ -200,13 +200,13 @@ export default function ProductCard({
               )}
             </AnimatePresence>
           </button>
-          <Link
-            to={`/product/${product.slug}`}
+          <button
+            onClick={(e) => { e.preventDefault(); window.location.href = `/product/${product.slug}`; }}
             aria-label={`Quick view ${product.name}`}
             className="grid w-14 place-items-center bg-accent/95 backdrop-blur-md text-on-accent transition hover:bg-accent-hover"
           >
             <Eye className="h-[18px] w-[18px]" />
-          </Link>
+          </button>
         </div>
       </Link>
 

@@ -313,3 +313,14 @@
 [data-theme="dark"] .surgical-img-adjust {
   filter: brightness(0.90) contrast(1.05);
 }
+
+/* ============================================================
+   SCROLLBAR HIDE — for horizontal carousels
+   ============================================================ */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
