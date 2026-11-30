@@ -4,10 +4,11 @@ import { adminApi, API_BASE } from '@/lib/adminApi';
 import { PageHeader, SearchInput, Btn, Loading, ErrorBox, Empty, Pagination, Badge, ConfirmDialog } from './components';
 
 interface ProductImage { id: string; url: string; isPrimary: boolean; sortOrder: number }
+interface ImageDetail { id: string; url: string; isPrimary: boolean }
 interface ProductRow {
   id: string; slug: string; name: string; category: string | null; collection: string | null;
   price: number; compareAtPrice: number | null; stock: number; status: string;
-  featured: boolean; badge: string | null; images: string[];
+  featured: boolean; badge: string | null; images: string[]; imageDetails?: ImageDetail[];
   shortDescription: string; description: string; material: string; dimensions: string;
   finish: string; care: string; categoryId?: string; collectionId?: string;
   rating: number; reviewCount: number; sortOrder: number;
@@ -183,6 +184,21 @@ function ProductForm({ product, categories, collections, saving, onSave, onCance
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [urlInput, setUrlInput] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [existingImages, setExistingImages] = useState<ImageDetail[]>(product?.imageDetails ?? []);
+  const [removingImageId, setRemovingImageId] = useState<string | null>(null);
+
+  const handleRemoveExisting = async (imageId: string) => {
+    if (!product) return;
+    setRemovingImageId(imageId);
+    try {
+      await adminApi.del(`/products/${product.id}/images/${imageId}`);
+      setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
+    } catch (err: any) {
+      alert('Failed to remove image: ' + err.message);
+    } finally {
+      setRemovingImageId(null);
+    }
+  };
 
   const set = (key: string, val: string | boolean) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -268,14 +284,22 @@ function ProductForm({ product, categories, collections, saving, onSave, onCance
         <div>
           <label className="block text-sm font-medium text-gray-700">Images</label>
           <p className="text-xs text-gray-500 mt-0.5">Pick one or more images each time — they add up. The first image is the main product photo.</p>
-          {product && product.images.length > 0 && (
+          {existingImages.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-medium text-gray-500 mb-1">Current images:</p>
-              <div className="flex flex-wrap gap-2">
-                {product.images.map((url, i) => (
-                  <div key={i} className="relative">
-                    <img src={imgSrc(url)} alt="" className="h-20 w-20 rounded-lg object-cover border border-gray-200" />
+              <p className="text-xs font-medium text-gray-500 mb-1">Current images ({existingImages.length}):</p>
+              <div className="flex flex-wrap gap-3">
+                {existingImages.map((img, i) => (
+                  <div key={img.id} className="relative group">
+                    <img src={imgSrc(img.url)} alt="" className="h-20 w-20 rounded-lg object-cover border border-gray-200" />
                     {i === 0 && <span className="absolute top-1 left-1 bg-indigo-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">MAIN</span>}
+                    <button
+                      type="button"
+                      disabled={removingImageId === img.id}
+                      onClick={() => handleRemoveExisting(img.id)}
+                      className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"
+                      title="Remove this image"
+                    >{removingImageId === img.id ? '…' : '×'}</button>
+                    <p className="mt-0.5 text-[10px] text-gray-500 truncate w-20" title={img.url}>{img.url.startsWith('http') ? new URL(img.url).pathname.split('/').pop() : img.url.split('/').pop()}</p>
                   </div>
                 ))}
               </div>
@@ -341,16 +365,16 @@ function ProductForm({ product, categories, collections, saving, onSave, onCance
             {imageUrls.length > 0 && (
               <div className="mt-3">
                 <p className="text-xs font-medium text-gray-500 mb-1">Image URLs ({imageUrls.length}):</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="space-y-2">
                   {imageUrls.map((url, i) => (
-                    <div key={i} className="relative group">
-                      <img src={url} alt="" className="h-20 w-20 rounded-lg object-cover border border-green-200" onError={(e) => { (e.target as HTMLImageElement).src = ''; }} />
+                    <div key={i} className="flex items-center gap-3 rounded-lg border border-green-200 bg-white p-2">
+                      <img src={url} alt="" className="h-14 w-14 rounded-lg object-cover shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = ''; }} />
+                      <p className="flex-1 text-xs text-gray-600 break-all min-w-0">{url}</p>
                       <button
                         type="button"
                         onClick={() => setImageUrls((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="shrink-0 h-6 w-6 rounded-full bg-red-100 text-red-600 text-xs grid place-items-center hover:bg-red-500 hover:text-white transition-colors"
                       >×</button>
-                      <p className="mt-0.5 text-[10px] text-gray-500 truncate w-20">URL {i + 1}</p>
                     </div>
                   ))}
                 </div>
