@@ -76,7 +76,7 @@ export default function Testimonials() {
   };
 
   return (
-    <section ref={sectionRef} className="bg-surface py-20 lg:py-28 overflow-hidden">
+    <section ref={sectionRef} className="bg-surface py-14 lg:py-20 overflow-hidden">
       <div className="container-editorial">
         <div ref={headingRef} className="text-center max-w-2xl mx-auto">
           <p className="eyebrow justify-center">{t('testimonials', 'eyebrow', 'Surgeon Testimonials')}</p>
@@ -89,7 +89,7 @@ export default function Testimonials() {
         </div>
 
         {/* Desktop 3-col */}
-        <div className="mt-14 hidden md:grid grid-cols-3 gap-6">
+        <div className="mt-10 hidden md:grid grid-cols-3 gap-5">
           {testimonials.slice(0, 3).map((item, i) => (
             <TestimonialCard key={item.name + i} t={item} index={i} reduced={reduced} />
           ))}

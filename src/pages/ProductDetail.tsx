@@ -213,18 +213,18 @@ export default function ProductDetail() {
     <div ref={pageRef}>
       {/* ── Breadcrumb ── */}
       <nav
-        className="container-editorial flex items-center gap-1.5 pt-6 text-xs text-muted"
+        className="container-editorial flex items-center gap-1.5 pt-5 pb-2 text-[11px] text-muted"
         aria-label="Breadcrumb"
       >
         <Link to="/" className="hover:text-ink transition-colors">Home</Link>
         <BreadCrumbChevron className="h-3 w-3" />
         <Link to="/shop" className="hover:text-ink transition-colors">Shop</Link>
         <BreadCrumbChevron className="h-3 w-3" />
-        <span className="text-ink">{product.name}</span>
+        <span className="text-ink truncate">{product.name}</span>
       </nav>
 
       {/* ── Main grid ── */}
-      <section className="container-editorial grid gap-10 py-8 lg:grid-cols-2 lg:gap-16 lg:py-12">
+      <section className="container-editorial grid gap-8 py-5 lg:grid-cols-2 lg:gap-12 lg:py-8">
 
         {/* ── Gallery ── */}
         <div ref={heroRef}>
@@ -304,18 +304,18 @@ export default function ProductDetail() {
         </div>
 
         {/* ── Product info ── */}
-        <div ref={infoRef} className="lg:py-4 flex flex-col gap-0">
+        <div ref={infoRef} className="lg:py-2 flex flex-col gap-0">
 
           {/* Collection / category eyebrow */}
           <p className="eyebrow text-accent">{product.collection ?? product.category}</p>
 
           {/* Title */}
-          <h1 className="mt-3 font-display text-4xl font-medium text-ink sm:text-5xl">
+          <h1 className="mt-2.5 font-display text-[32px] font-medium text-ink leading-[1.1] sm:text-[40px]">
             {product.name}
           </h1>
 
           {/* Rating */}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center gap-2">
             <div className="flex gap-0.5">
               {Array.from({ length: 5 }).map((_, s) => (
                 <Star
@@ -332,24 +332,24 @@ export default function ProductDetail() {
           </div>
 
           {/* Price */}
-          <div className="mt-5 flex items-baseline gap-3">
-            <span className="font-display text-3xl text-ink">
+          <div className="mt-4 flex items-baseline gap-2.5">
+            <span className="font-display text-[28px] text-ink leading-none">
               {formatPrice(product.price)}
             </span>
             {onSale && (
-              <span className="text-lg text-subtle line-through">
+              <span className="text-base text-subtle line-through">
                 {formatPrice(product.compare_at_price!)}
               </span>
             )}
           </div>
 
           {/* Description */}
-          <p className="mt-5 leading-relaxed text-ink">{product.description}</p>
+          <p className="mt-4 leading-relaxed text-[14.5px] text-ink">{product.description}</p>
 
           {/* Variant selector */}
-          <div className="mt-7">
+          <div className="mt-6">
             <p className="eyebrow text-muted">Finish</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {VARIANTS.map((v) => (
                 <motion.button
                   key={v}
@@ -357,7 +357,7 @@ export default function ProductDetail() {
                   aria-pressed={variant === v}
                   whileTap={reduced ? {} : { scale: 0.95 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className={`rounded-full border px-5 py-2.5 text-sm transition-all duration-300 ${
+                  className={`rounded-full border px-4 py-2 text-[13px] transition-all duration-300 ${
                     variant === v
                       ? 'border-line-strong bg-primary text-white shadow-soft'
                       : 'border-line-strong text-ink hover:border-line-strong'
@@ -370,7 +370,7 @@ export default function ProductDetail() {
           </div>
 
           {/* Qty + Add to cart */}
-          <div className="mt-7 flex flex-wrap items-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
 
             {/* Quantity selector */}
             <div className="flex items-center rounded-full border border-line bg-surface">
@@ -378,7 +378,7 @@ export default function ProductDetail() {
                 onClick={() => changeQty(-1)}
                 whileTap={reduced ? {} : { scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-                className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
+                className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                 aria-label="Decrease quantity"
               >
                 <Minus className="h-4 w-4" />
@@ -389,7 +389,7 @@ export default function ProductDetail() {
                 initial={reduced ? {} : { opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="w-8 text-center font-medium tabular-nums"
+                className="w-7 text-center text-[14px] font-medium tabular-nums"
                 aria-live="polite"
               >
                 {qty}
@@ -399,7 +399,7 @@ export default function ProductDetail() {
                 onClick={() => changeQty(1)}
                 whileTap={reduced ? {} : { scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-                className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
+                className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
                 aria-label="Increase quantity"
               >
                 <Plus className="h-4 w-4" />
@@ -410,7 +410,7 @@ export default function ProductDetail() {
             <button
               onClick={handleAdd}
               disabled={cartState === 'adding' || product.stock === 0}
-              className="btn-primary flex-1 min-w-[200px] relative overflow-hidden disabled:opacity-70"
+              className="btn-primary flex-1 min-w-[180px] relative overflow-hidden disabled:opacity-70"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {cartState === 'adding' && (
@@ -461,33 +461,33 @@ export default function ProductDetail() {
               transition={{ duration: 0.4, ease: EASE_OUT }}
               aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
               aria-pressed={wished}
-              className={`grid h-12 w-12 place-items-center rounded-full border transition ${
+              className={`grid h-10 w-10 place-items-center rounded-full border transition ${
                 wished
                   ? 'border-accent bg-accent text-white'
                   : 'border-line-strong text-ink hover:border-line-strong'
               }`}
             >
-              <Heart className={`h-5 w-5 ${wished ? 'fill-current' : ''}`} />
+              <Heart className={`h-4.5 w-4.5 ${wished ? 'fill-current' : ''}`} style={{ width: 18, height: 18 }} />
             </motion.button>
           </div>
 
           {/* Specs */}
-          <dl className="mt-9 space-y-3 rounded-xl2 border border-line bg-surface p-6 text-sm">
+          <dl className="mt-7 space-y-2.5 rounded-xl2 border border-line bg-surface p-5 text-[13px]">
             {[
               ['Material',   product.material],
               ['Dimensions', product.dimensions],
               ['Finish',     product.finish],
               ['Care',       product.care],
             ].map(([k, v]) => (
-              <div key={k} className="flex gap-4">
-                <dt className="w-24 shrink-0 text-muted">{k}</dt>
+              <div key={k} className="flex gap-3">
+                <dt className="w-20 shrink-0 text-muted">{k}</dt>
                 <dd className="text-ink">{v}</dd>
               </div>
             ))}
           </dl>
 
           {/* Delivery promises */}
-          <div className="mt-6 grid gap-3 text-sm text-muted sm:grid-cols-3">
+          <div className="mt-5 grid gap-2.5 text-[13px] text-muted sm:grid-cols-3">
             <p className="flex items-center gap-2">
               <Truck       className="h-4 w-4 text-accent shrink-0" /> Free shipping $150+
             </p>
@@ -503,12 +503,12 @@ export default function ProductDetail() {
 
       {/* ── Reviews ── */}
       {reviews.length > 0 && (
-        <section className="container-editorial py-14 lg:py-20">
+        <section className="container-editorial py-12 lg:py-16">
           {/* Header */}
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-10">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-8">
             <div>
               <p className="eyebrow text-accent">Reviews</p>
-              <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
+              <h2 className="mt-2 font-display text-[26px] font-medium text-ink sm:text-3xl">
                 Surgeon reviews
               </h2>
             </div>
@@ -537,12 +537,12 @@ export default function ProductDetail() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.4, ease: EASE_OUT }}
-              className="grid gap-5 md:grid-cols-2 lg:grid-cols-3"
+              className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
             >
               {pagedReviews.map((r) => (
                 <figure
                   key={r.id}
-                  className="card-surface flex h-full flex-col p-6"
+                  className="card-surface flex h-full flex-col p-5"
                 >
                   <div className="flex gap-0.5">
                     {Array.from({ length: 5 }).map((_, s) => (
@@ -555,9 +555,9 @@ export default function ProductDetail() {
                     ))}
                   </div>
                   {r.title && (
-                    <p className="mt-3 font-display text-lg text-ink">{r.title}</p>
+                    <p className="mt-2.5 font-display text-base text-ink">{r.title}</p>
                   )}
-                  <blockquote className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                  <blockquote className="mt-2 flex-1 text-[13px] leading-relaxed text-muted">
                     {r.body}
                   </blockquote>
                   <figcaption className="mt-4 border-t border-line pt-3 text-xs text-muted">
@@ -600,13 +600,13 @@ export default function ProductDetail() {
 
       {/* ── Related products ── */}
       {related.length > 0 && (
-        <div ref={relatedRef} className="bg-surface-alt py-16 lg:py-20">
+        <div ref={relatedRef} className="bg-surface-alt py-12 lg:py-16">
           <div className="container-editorial">
             <p className="eyebrow text-accent">More Like This</p>
-            <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
+            <h2 className="mt-2 font-display text-[26px] font-medium text-ink sm:text-3xl">
               You may also like
             </h2>
-            <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
               {related.map((p, i) => (
                 <div key={p.id} className="product-card-wrap">
                   <ProductCard product={p} index={i} />
@@ -619,12 +619,12 @@ export default function ProductDetail() {
 
       {/* ── Recently viewed ── */}
       {recent.length > 0 && (
-        <div ref={recentRef} className="container-editorial py-16 lg:py-20">
+        <div ref={recentRef} className="container-editorial py-12 lg:py-16">
           <p className="eyebrow text-accent">Recently Viewed</p>
-          <h2 className="mt-3 font-display text-3xl font-medium text-ink sm:text-4xl">
+          <h2 className="mt-2 font-display text-[26px] font-medium text-ink sm:text-3xl">
             Recently viewed
           </h2>
-          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
             {recent.map((p, i) => (
               <div key={p.id} className="product-card-wrap">
                 <ProductCard product={p} index={i} />

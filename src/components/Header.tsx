@@ -116,36 +116,23 @@ function CartBadge({ count }: { count: number }) {
 function Logo({ onClick }: { onClick?: () => void }) {
   const { settings } = useStoreSettings();
   const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+  // Admin-uploaded logo takes priority; otherwise use the brand asset
   const logoUrl = settings.storeLogo
     ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
-    : '';
-  const initials = settings.storeName
-    .split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'SP';
+    : '/logo-full.png';
 
   return (
     <Link
       to="/"
       onClick={onClick}
-      className="group inline-flex items-center gap-2.5"
+      className="group inline-flex items-center"
       aria-label={`${settings.storeName} home`}
     >
-      {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt={settings.storeName}
-          className="h-9 w-9 rounded-md object-contain transition-transform duration-300 group-hover:scale-105"
-        />
-      ) : (
-        <span
-          className="grid h-9 w-9 place-items-center rounded-md bg-primary text-on-primary font-semibold text-[15px] transition-transform duration-300 group-hover:scale-105"
-          aria-hidden
-        >
-          {initials}
-        </span>
-      )}
-      <span className="font-display text-[22px] font-semibold tracking-tightest text-ink leading-none">
-        {settings.storeName}
-      </span>
+      <img
+        src={logoUrl}
+        alt={settings.storeName}
+        className="h-9 w-auto max-w-[180px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+      />
     </Link>
   );
 }

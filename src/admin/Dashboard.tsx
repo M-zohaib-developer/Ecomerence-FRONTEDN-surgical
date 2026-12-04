@@ -1,144 +1,287 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  DollarSign, FileText, Layers, MessageSquare, Package, Settings,
-  ShoppingCart, Star, Users,
-} from 'lucide-react';
+import { DollarSign, Package, ShoppingCart, TrendingUp, Users, AlertTriangle } from 'lucide-react';
 import { adminApi } from '@/lib/adminApi';
-import { PageHeader, StatCard, Loading, ErrorBox, Badge } from './components';
+import { PageHeader, StatCard, Loading, ErrorBox, Badge, DateRangePicker, MiniLineChart } from './components';
 
-interface DashboardData {
-  stats: {
-    totalProducts: number;
-    totalOrders: number;
-    totalUsers: number;
-    totalSubscribers: number;
-    pendingReviews: number;
-    unhandledMessages: number;
-    revenue: number;
-  };
-  recentOrders: { id: string; email: string; fullName: string; total: number; status: string; createdAt: string }[];
+/* ── Types ── */
+interface DashboardStats {
+  totalProducts: number;
+  totalOrders: number;
+  totalUsers: number;
+  totalSubscribers: number;
+  pendingReviews: number;
+  unhandledMessages: number;
+  revenue: number;
+  aov: number;
 }
 
-const statusColor = (s: string) => {
-  const map: Record<string, 'green' | 'yellow' | 'blue' | 'red' | 'gray'> = {
+interface TopProduct {
+  productId: string;
+  productName?: string;
+  name?: string;
+  totalQty?: number;
+  sold?: number;
+  totalRevenue?: number;
+  revenue?: number;
+}
+interface LowStockProduct { id: string; name: string; stock: number }
+interface RecentOrder {
+  id: string; email: string; fullName: string;
+  total: number; status: string; createdAt: string;
+}
+
+interface DashboardData {
+  stats: DashboardStats;
+  topProducts: TopProduct[];
+  lowStock: LowStockProduct[];
+  recentOrders: RecentOrder[];
+  dateRange: { from: string; to: string };
+}
+
+interface ChartData {
+  labels: string[];
+  revenue: number[];
+  orders: number[];
+  interval: 'day' | 'week';
+}
+
+const statusColor = (s: string): 'green' | 'yellow' | 'blue' | 'red' | 'gray' => {
+  const m: Record<string, 'green' | 'yellow' | 'blue' | 'red' | 'gray'> = {
     delivered: 'green', shipped: 'blue', confirmed: 'yellow', pending: 'gray', cancelled: 'red',
   };
-  return map[s] ?? 'gray';
+  return m[s] ?? 'gray';
 };
 
-const QUICK_LINKS = [
-  { to: '/admin/products',          icon: Package,       label: 'Products',        desc: 'Add or edit your products' },
-  { to: '/admin/orders',            icon: ShoppingCart,   label: 'Orders',          desc: 'View and manage orders' },
-  { to: '/admin/store-settings',    icon: Settings,       label: 'Store Settings',  desc: 'Logo, colors, policies' },
-  { to: '/admin/content',           icon: FileText,       label: 'Website Text',    desc: 'Edit text on your pages' },
-  { to: '/admin/homepage-sections', icon: Layers,         label: 'Homepage Layout', desc: 'Rearrange homepage sections' },
-  { to: '/admin/users',             icon: Users,          label: 'Customers',       desc: 'View customer accounts' },
-];
+/* ── Today in YYYY-MM-DD ── */
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const thirtyDaysAgo = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return d.toISOString().slice(0, 10);
+};
 
 export default function Dashboard() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [error, setError] = useState('');
+  const [data, setData]       = useState<DashboardData | null>(null);
+  const [chart, setChart]     = useState<ChartData | null>(null);
+  const [error, setError]     = useState('');
+  const [from, setFrom]       = useState('');
+  const [to, setTo]           = useState('');
+  const [interval, setInterval] = useState<'day' | 'week'>('day');
 
-  const load = () => {
-    setError('');
-    adminApi.get<DashboardData>('/dashboard')
+  const loadDashboard = (f: string, t: string) => {
+    const params = new URLSearchParams();
+    if (f) params.set('from', f);
+    if (t) params.set('to', t);
+    const qs = params.toString() ? `?${params}` : '';
+    adminApi.get<DashboardData>(`/dashboard${qs}`)
       .then(setData)
       .catch((e) => setError(e.message));
   };
-  useEffect(load, []);
 
-  if (error) return <ErrorBox message={error} onRetry={load} />;
+  const loadChart = (f: string, t: string, iv: string) => {
+    const params = new URLSearchParams({ interval: iv });
+    if (f) params.set('from', f);
+    if (t) params.set('to', t);
+    adminApi.get<ChartData>(`/dashboard/revenue-chart?${params}`)
+      .then(setChart)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    setError('');
+    loadDashboard(from, to);
+    loadChart(from || thirtyDaysAgo(), to || todayStr(), interval);
+  }, [from, to, interval]);
+
+  const handleDateChange = (f: string, t: string) => {
+    setFrom(f);
+    setTo(t);
+  };
+
+  if (error) return <ErrorBox message={error} onRetry={() => loadDashboard(from, to)} />;
   if (!data) return <Loading />;
 
-  const { stats, recentOrders } = data;
+  const { stats, topProducts: rawTopProducts, lowStock, recentOrders } = data;
+
+  // Map backend shape to frontend shape
+  const topProducts = (rawTopProducts ?? []).map((p: TopProduct) => ({
+    productId: p.productId,
+    name: p.name ?? p.productName ?? 'Unknown',
+    sold: p.sold ?? p.totalQty ?? 0,
+    revenue: p.revenue ?? p.totalRevenue ?? 0,
+  }));
 
   return (
-    <>
-      <PageHeader title="Dashboard" />
-
-      {/* Welcome banner */}
-      <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50 p-5">
-        <h2 className="text-lg font-semibold text-indigo-900">Welcome to your Admin Panel</h2>
-        <p className="mt-1 text-sm text-indigo-700">
-          Manage your entire store from here — products, orders, website content, settings, and more. Use the menu on the left to navigate.
-        </p>
+    <div className="space-y-5">
+      {/* Header with date filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageHeader title="Dashboard" />
+        <DateRangePicker from={from} to={to} onChange={handleDateChange} />
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Revenue" value={`$${stats.revenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} icon={DollarSign} />
-        <StatCard label="Total Orders" value={stats.totalOrders} icon={ShoppingCart} />
-        <StatCard label="Total Products" value={stats.totalProducts} icon={Package} />
-        <StatCard label="Total Customers" value={stats.totalUsers} icon={Users} />
+      {/* KPI cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Revenue"
+          value={`$${stats.revenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          icon={DollarSign}
+          color="green"
+          sub={from || to ? 'filtered period' : 'all time'}
+        />
+        <StatCard
+          label="Avg Order Value"
+          value={`$${stats.aov.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          icon={TrendingUp}
+          color="blue"
+          sub="confirmed + shipped + delivered"
+        />
+        <StatCard
+          label="Orders"
+          value={stats.totalOrders}
+          icon={ShoppingCart}
+          color="amber"
+        />
+        <StatCard
+          label="Products"
+          value={stats.totalProducts}
+          icon={Package}
+          color="default"
+        />
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Newsletter Subscribers" value={stats.totalSubscribers} />
-        <StatCard label="Pending Reviews" value={stats.pendingReviews} icon={Star} />
-        <StatCard label="Unread Messages" value={stats.unhandledMessages} icon={MessageSquare} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard label="Customers" value={stats.totalUsers} icon={Users} />
+        <StatCard label="Newsletter" value={stats.totalSubscribers} sub="subscribers" />
+        <StatCard
+          label="Attention"
+          value={`${stats.pendingReviews + stats.unhandledMessages}`}
+          sub={`${stats.pendingReviews} reviews · ${stats.unhandledMessages} messages`}
+          color={stats.pendingReviews + stats.unhandledMessages > 0 ? 'rose' : 'default'}
+        />
       </div>
 
-      {/* Quick links */}
-      <div className="mt-8">
-        <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-3">Quick Actions</h3>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {QUICK_LINKS.map(({ to, icon: Icon, label, desc }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-indigo-50 shrink-0">
-                <Icon className="h-5 w-5 text-indigo-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">{label}</p>
-                <p className="text-xs text-gray-500">{desc}</p>
-              </div>
-            </Link>
-          ))}
+      {/* Revenue chart + top products */}
+      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+        {/* Chart */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-gray-900">Revenue</h3>
+            <div className="flex gap-1">
+              {(['day', 'week'] as const).map((iv) => (
+                <button
+                  key={iv}
+                  onClick={() => setInterval(iv)}
+                  className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    interval === iv
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-gray-500 hover:bg-gray-100'
+                  }`}
+                >
+                  {iv === 'day' ? 'Daily' : 'Weekly'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {chart ? (
+            <MiniLineChart labels={chart.labels} data={chart.revenue} height={80} />
+          ) : (
+            <div className="h-20 flex items-center justify-center text-xs text-gray-400">
+              Loading chart…
+            </div>
+          )}
+          {chart && (
+            <p className="mt-1 text-[10px] text-gray-400">
+              {chart.labels.length} data points · interval: {chart.interval}
+            </p>
+          )}
+        </div>
+
+        {/* Top products */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <h3 className="mb-3 text-sm font-semibold text-gray-900">Top Products</h3>
+          {topProducts.length === 0 ? (
+            <p className="text-xs text-gray-400">No sales in this period.</p>
+          ) : (
+            <ol className="space-y-2.5">
+              {topProducts.slice(0, 5).map((p, i) => (
+                <li key={p.productId} className="flex items-start gap-2">
+                  <span className="mt-0.5 text-[10px] font-semibold text-gray-400 w-4 shrink-0">
+                    {i + 1}.
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-gray-800 truncate leading-tight">{p.name}</p>
+                    <p className="text-[10px] text-gray-400">{p.sold} sold · ${p.revenue.toFixed(0)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
 
+      {/* Low stock alert */}
+      {lowStock.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <h3 className="text-sm font-semibold text-amber-800">Low Stock ({lowStock.length})</h3>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {lowStock.map((p) => (
+              <Link
+                key={p.id}
+                to="/admin/products"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 transition-colors"
+              >
+                {p.name}
+                <span className="text-amber-500">({p.stock})</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Recent orders */}
-      <div className="mt-8 rounded-xl border border-gray-200 bg-white">
-        <div className="border-b border-gray-200 px-5 py-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">Recent Orders</h2>
+      <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+        <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-gray-900">Recent Orders</h3>
           <Link to="/admin/orders" className="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-            View all orders →
+            View all →
           </Link>
         </div>
         {recentOrders.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">No orders yet. When customers place orders, they will appear here.</p>
+          <p className="p-4 text-sm text-gray-500">No orders yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Total</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Date</th>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100 text-left text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                <th className="px-4 py-2.5">Customer</th>
+                <th className="px-4 py-2.5">Total</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 hidden sm:table-cell">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {recentOrders.map((o) => (
+                <tr key={o.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium text-gray-900 text-xs">{o.fullName}</p>
+                    <p className="text-[11px] text-gray-500">{o.email}</p>
+                  </td>
+                  <td className="px-4 py-2.5 text-sm font-medium">${Number(o.total).toFixed(2)}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge color={statusColor(o.status)}>{o.status}</Badge>
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-gray-400 hidden sm:table-cell">
+                    {new Date(o.createdAt).toLocaleDateString()}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {recentOrders.map((o) => (
-                  <tr key={o.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-gray-900">{o.fullName}</p>
-                      <p className="text-xs text-gray-500">{o.email}</p>
-                    </td>
-                    <td className="px-5 py-3 font-medium">${Number(o.total).toFixed(2)}</td>
-                    <td className="px-5 py-3"><Badge color={statusColor(o.status)}>{o.status}</Badge></td>
-                    <td className="px-5 py-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
-    </>
+    </div>
   );
 }

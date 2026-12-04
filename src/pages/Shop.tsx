@@ -92,23 +92,25 @@ export default function Shop() {
 
   /* Filter panel — shared between desktop sidebar + mobile drawer */
   const filterPanel = (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Category */}
       <div>
         <p className="eyebrow-plain">Specialty</p>
-        <ul className="mt-5 space-y-2.5">
+        <ul className="mt-4 space-y-2">
           {categories.map((c) => {
             const isActive = category === c;
             return (
               <li key={c}>
                 <button
                   onClick={() => update('category', c)}
-                  className={`group flex w-full items-center justify-between py-1 text-[13.5px] transition-colors ${
-                    isActive ? 'font-semibold text-accent' : 'text-muted hover:text-ink'
+                  className={`group flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                    isActive
+                      ? 'font-semibold text-accent bg-accent/5'
+                      : 'text-muted hover:text-ink hover:bg-surface-alt'
                   }`}
                 >
                   <span>{c}</span>
-                  {isActive && <ChevronRight className="h-3.5 w-3.5" />}
+                  {isActive && <ChevronRight className="h-3 w-3 shrink-0" />}
                 </button>
               </li>
             );
@@ -119,10 +121,10 @@ export default function Shop() {
       {/* Max price */}
       <div>
         <p className="eyebrow-plain">Max Price</p>
-        <div className="mt-5">
+        <div className="mt-4">
           <div className="flex items-baseline justify-between">
-            <span className="font-display text-[20px] font-semibold text-ink">${maxPrice}</span>
-            <span className="font-mono text-[10.5px] uppercase tracking-widest2 text-subtle">max</span>
+            <span className="font-display text-[18px] font-semibold text-ink">${maxPrice}</span>
+            <span className="font-mono text-[10px] uppercase tracking-widest2 text-subtle">max</span>
           </div>
           <input
             type="range"
@@ -131,7 +133,7 @@ export default function Shop() {
             step={20}
             value={maxPrice}
             onChange={(e) => update('max', e.target.value)}
-            className="mt-3 w-full accent-accent"
+            className="mt-2.5 w-full accent-accent"
             aria-label="Maximum price"
           />
           <div className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-widest2 text-subtle">
@@ -144,7 +146,7 @@ export default function Shop() {
       {(category !== 'All' || maxPrice < 1600) && (
         <button
           onClick={() => setParams(new URLSearchParams(), { replace: true })}
-          className="w-full rounded-full border border-line-strong py-2.5 text-[12.5px] font-medium text-ink transition hover:border-primary hover:bg-surface-alt"
+          className="w-full rounded-full border border-line-strong py-2 text-[12px] font-medium text-ink transition hover:border-primary hover:bg-surface-alt"
         >
           Clear filters
         </button>
@@ -160,7 +162,7 @@ export default function Shop() {
       {/* ═══ HERO BANNER ═══ */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[340px] items-center overflow-hidden md:min-h-[400px]"
+        className="relative flex min-h-[280px] items-center overflow-hidden md:min-h-[340px]"
         style={{ backgroundColor: 'rgb(var(--rgb-footer))' }}
       >
         {/* Background image */}
@@ -179,9 +181,9 @@ export default function Shop() {
         />
 
         {/* Content */}
-        <div className="relative z-10 container-editorial py-16 md:py-20">
+        <div className="relative z-10 container-editorial py-12 md:py-16">
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="hero-line mb-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest2 text-white/55">
+          <nav aria-label="Breadcrumb" className="hero-line mb-5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest2 text-white/55">
             <Link to="/" className="hover:text-white transition-colors">Home</Link>
             <ChevronRight className="h-3 w-3" />
             <Link to="/shop" className="hover:text-white transition-colors">Shop</Link>
@@ -197,10 +199,10 @@ export default function Shop() {
             <p className="hero-line eyebrow" style={{ color: 'rgb(var(--rgb-accent))' }}>
               {t('hero', 'eyebrow', 'The Catalogue')}
             </p>
-            <h1 className="hero-line mt-5 font-display font-medium leading-[0.98] tracking-tightest text-white text-[52px] sm:text-[64px] md:text-[76px]">
+            <h1 className="hero-line mt-4 font-display font-medium leading-[0.98] tracking-tightest text-white text-[44px] sm:text-[56px] md:text-[66px]">
               {category === 'All' ? 'All Instruments' : category}
             </h1>
-            <p className="hero-line mt-5 max-w-md text-[15px] leading-relaxed text-white/70 md:text-[16px]">
+            <p className="hero-line mt-4 max-w-md text-[14px] leading-relaxed text-white/70 md:text-[15px]">
               {loading
                 ? 'Loading catalogue…'
                 : `${filtered.length} instrument${filtered.length === 1 ? '' : 's'} · precision-crafted from medical-grade stainless steel · ISO 13485 certified.`}
@@ -210,8 +212,8 @@ export default function Shop() {
       </section>
 
       {/* ═══ MAIN ═══ */}
-      <section className="container-editorial py-12 lg:py-16">
-        <div className="grid gap-10 lg:grid-cols-[240px_1fr] lg:gap-14">
+      <section className="container-editorial py-10 lg:py-14">
+        <div className="grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-12">
 
           {/* ─── Desktop sidebar ─── */}
           <aside className="hidden lg:block">
@@ -221,27 +223,51 @@ export default function Shop() {
           {/* ─── Grid area ─── */}
           <div>
             {/* Toolbar */}
-            <div className="mb-8 flex flex-wrap items-center gap-3 border-b border-line pb-5">
+            <div className="mb-7 flex flex-wrap items-center gap-2.5 border-b border-line pb-4">
               <button
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-surface-alt lg:hidden"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition hover:bg-surface-alt lg:hidden"
               >
-                <SlidersHorizontal className="h-4 w-4" /> Filters
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+                {(category !== 'All' || maxPrice < 1600) && (
+                  <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-white">
+                    {(category !== 'All' ? 1 : 0) + (maxPrice < 1600 ? 1 : 0)}
+                  </span>
+                )}
               </button>
 
-              <div className="flex items-center gap-2 text-[13px] text-muted">
-                <span className="hidden sm:inline">Showing</span>
-                <span className="font-semibold text-ink">{filtered.length}</span>
-                <span>instruments</span>
+              {/* Active filter chips (desktop, inline) */}
+              <div className="hidden lg:flex items-center gap-1.5 flex-wrap">
+                {category !== 'All' && (
+                  <button
+                    onClick={() => update('category', 'All')}
+                    className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11.5px] font-medium text-accent hover:bg-accent/20 transition-colors"
+                  >
+                    {category} <X className="h-3 w-3" />
+                  </button>
+                )}
+                {maxPrice < 1600 && (
+                  <button
+                    onClick={() => update('max', '1600')}
+                    className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11.5px] font-medium text-accent hover:bg-accent/20 transition-colors"
+                  >
+                    ≤${maxPrice} <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[13px] text-muted ml-auto">
+                <span className="font-semibold tabular-nums text-ink">{filtered.length}</span>
+                <span className="hidden sm:inline">instruments</span>
               </div>
 
               {/* Sort */}
-              <label className="flex items-center gap-2 text-[13px] text-muted">
-                <span className="hidden sm:inline">Sort</span>
+              <label className="flex items-center gap-1.5 text-[13px] text-muted">
+                <span className="hidden sm:inline text-[12.5px]">Sort by</span>
                 <select
                   value={sort}
                   onChange={(e) => update('sort', e.target.value)}
-                  className="rounded-full border border-line-strong bg-surface px-4 py-2 text-[13px] text-ink focus:border-accent focus:outline-none"
+                  className="rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-[12.5px] text-ink focus:border-accent focus:outline-none"
                 >
                   {SORTS.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
@@ -317,22 +343,22 @@ export default function Shop() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="absolute inset-y-0 left-0 w-[85%] max-w-xs overflow-y-auto bg-surface p-6 shadow-dramatic"
+              className="absolute inset-y-0 left-0 w-[80%] max-w-xs overflow-y-auto bg-surface p-5 shadow-dramatic"
             >
-              <div className="mb-6 flex items-center justify-between">
-                <p className="font-display text-xl font-medium text-ink">Filters</p>
+              <div className="mb-5 flex items-center justify-between">
+                <p className="font-display text-lg font-medium text-ink">Filters</p>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-surface-alt"
+                  className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-alt"
                   aria-label="Close filters"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} />
                 </button>
               </div>
               {filterPanel}
               <button
                 onClick={() => setDrawerOpen(false)}
-                className="btn-primary mt-8 w-full"
+                className="btn-primary mt-7 w-full"
               >
                 Show {filtered.length} {filtered.length === 1 ? 'instrument' : 'instruments'}
               </button>

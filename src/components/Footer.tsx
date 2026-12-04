@@ -100,24 +100,20 @@ export default function Footer() {
 
           {/* ── Brand column ── */}
           <div className="lg:col-span-4">
-            <Link to="/" className="inline-flex items-center gap-3 group">
+            <Link to="/" className="inline-flex items-center group">
               {(() => {
                 const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
                 const logoUrl = settings.storeLogo
                   ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
-                  : '';
-                const initials = settings.storeName.split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || 'SP';
-                return logoUrl ? (
-                  <img src={logoUrl} alt={settings.storeName} className="h-10 w-10 rounded-md object-contain" />
-                ) : (
-                  <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-on-accent font-semibold text-[16px]" aria-hidden>
-                    {initials}
-                  </span>
+                  : '/logo-full.png';
+                return (
+                  <img
+                    src={logoUrl}
+                    alt={settings.storeName}
+                    className="h-10 w-auto max-w-[200px] object-contain transition-opacity duration-200 group-hover:opacity-80"
+                  />
                 );
               })()}
-              <span className="font-display text-[28px] font-semibold tracking-tightest text-white leading-none">
-                {settings.storeName}
-              </span>
             </Link>
 
             <p className="mt-6 max-w-[380px] text-[14px] leading-7 text-white/60">

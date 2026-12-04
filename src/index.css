@@ -324,3 +324,163 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* ============================================================
+   ADMIN PANEL — scoped overrides
+   Prevents storefront display-font and CSS-var tokens from
+   bleeding into the admin shell. Admin uses Inter throughout.
+   ============================================================ */
+[data-lenis-prevent] h1,
+[data-lenis-prevent] h2,
+[data-lenis-prevent] h3,
+[data-lenis-prevent] h4,
+[data-lenis-prevent] h5 {
+  font-family: Inter, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+/* Admin-specific compact scrollbar */
+[data-lenis-prevent] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+[data-lenis-prevent] ::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+[data-lenis-prevent] ::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Focus ring reset for admin — tighter */
+[data-lenis-prevent] *:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+/* Admin input field defaults — ensure white bg for inputs, selects, textareas */
+[data-lenis-prevent] input[type="text"],
+[data-lenis-prevent] input[type="email"],
+[data-lenis-prevent] input[type="number"],
+[data-lenis-prevent] input[type="password"],
+[data-lenis-prevent] input[type="search"],
+[data-lenis-prevent] input[type="url"],
+[data-lenis-prevent] input[type="tel"],
+[data-lenis-prevent] input[type="date"],
+[data-lenis-prevent] input[type="time"],
+[data-lenis-prevent] input[type="datetime-local"],
+[data-lenis-prevent] select,
+[data-lenis-prevent] textarea {
+  background-color: #ffffff !important;
+}
+
+/* Admin checkboxes and radio buttons — ensure white bg */
+[data-lenis-prevent] input[type="checkbox"],
+[data-lenis-prevent] input[type="radio"] {
+  background-color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+  position: relative !important;
+}
+
+[data-lenis-prevent] input[type="checkbox"]:checked {
+  background-color: #6366f1 !important;
+  border-color: #6366f1 !important;
+}
+
+[data-lenis-prevent] input[type="checkbox"]:checked::after {
+  content: '✓' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+}
+
+[data-lenis-prevent] input[type="radio"] {
+  border-radius: 50% !important;
+}
+
+[data-lenis-prevent] input[type="radio"]:checked {
+  background-color: #6366f1 !important;
+  border-color: #6366f1 !important;
+}
+
+[data-lenis-prevent] input[type="radio"]:checked::after {
+  content: '' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 6px !important;
+  height: 6px !important;
+  background-color: #ffffff !important;
+  border-radius: 50% !important;
+}
+
+/* Admin color inputs — ensure no dark overlay */
+[data-lenis-prevent] input[type="color"] {
+  background-color: #ffffff !important;
+}
+
+/* ============================================================
+   STOREFRONT — micro-interaction polish
+   ============================================================ */
+
+/* Product card image — consistent aspect on all screen sizes */
+.product-image-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Smooth color-scheme transitions on interactive elements */
+select,
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="search"],
+textarea {
+  transition: border-color var(--t-fast) var(--ease-out),
+              box-shadow  var(--t-fast) var(--ease-out);
+}
+
+/* Tighter focus rings on storefront forms */
+.input-field:focus {
+  box-shadow: 0 0 0 3px rgb(var(--rgb-accent) / 0.15);
+}
+
+/* Product spec table — zebra stripe */
+.spec-row:nth-child(even) {
+  background: rgb(var(--rgb-surface-alt) / 0.5);
+}
+
+/* Page section spacer utility */
+@layer utilities {
+  .section-gap {
+    padding-top:    clamp(60px, 8vw, 112px);
+    padding-bottom: clamp(60px, 8vw, 112px);
+  }
+  .section-gap-sm {
+    padding-top:    clamp(40px, 5vw, 72px);
+    padding-bottom: clamp(40px, 5vw, 72px);
+  }
+}
+
+/* Badge pulse — for live/in-stock indicators */
+@keyframes badgePulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+.badge-pulse {
+  animation: badgePulse 2s ease-in-out infinite;
+}

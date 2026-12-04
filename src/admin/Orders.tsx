@@ -1,33 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, Eye } from 'lucide-react';
+import { ChevronLeft, Printer, Truck } from 'lucide-react';
 import { adminApi } from '@/lib/adminApi';
-import { PageHeader, SearchInput, Btn, Loading, ErrorBox, Empty, Pagination, Badge, ConfirmDialog } from './components';
+import {
+  PageHeader, SearchInput, Btn, Loading, ErrorBox, Empty,
+  Pagination, Badge, ConfirmDialog, DateRangePicker, Toast,
+} from './components';
 
-interface OrderItem { id: string; productName: string; unitPrice: number; quantity: number; variant: string | null }
+interface OrderItem {
+  id: string; productName: string; unitPrice: number; quantity: number; variant: string | null;
+}
 interface OrderRow {
-  id: string; email: string; fullName: string; address: string; city: string; postalCode: string;
-  country: string; phone: string | null; subtotal: number; shipping: number; total: number;
-  status: string; notes: string | null; createdAt: string; items: OrderItem[];
+  id: string; email: string; fullName: string; address: string; city: string;
+  postalCode: string; country: string; phone: string | null;
+  subtotal: number; shipping: number; total: number; currency: string;
+  status: string; notes: string | null;
+  trackingNumber: string | null; trackingCarrier: string | null;
+  createdAt: string; updatedAt: string; items: OrderItem[];
 }
 
 const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const;
+
 const statusColor = (s: string): 'green' | 'yellow' | 'blue' | 'red' | 'gray' => {
-  const map: Record<string, 'green' | 'yellow' | 'blue' | 'red' | 'gray'> = {
+  const m: Record<string, 'green' | 'yellow' | 'blue' | 'red' | 'gray'> = {
     delivered: 'green', shipped: 'blue', confirmed: 'yellow', pending: 'gray', cancelled: 'red',
   };
-  return map[s] ?? 'gray';
+  return m[s] ?? 'gray';
 };
 
 export default function Orders() {
-  const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [q, setQ] = useState('');
+  const [orders, setOrders]       = useState<OrderRow[]>([]);
+  const [total, setTotal]         = useState(0);
+  const [page, setPage]           = useState(1);
+  const [q, setQ]                 = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [viewing, setViewing] = useState<OrderRow | null>(null);
-  const [deleting, setDeleting] = useState<OrderRow | null>(null);
+  const [from, setFrom]           = useState('');
+  const [to, setTo]               = useState('');
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState('');
+  const [viewing, setViewing]     = useState<OrderRow | null>(null);
+  const [deleting, setDeleting]   = useState<OrderRow | null>(null);
+  const [toast, setToast]         = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const showToast = (msg: string, ok: boolean) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const load = useCallback(() => {
     setLoading(true);
@@ -35,17 +52,43 @@ export default function Orders() {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
     if (q) params.set('q', q);
     if (statusFilter) params.set('status', statusFilter);
+    if (from) params.set('from', from);
+    if (to)   params.set('to', to);
     adminApi.get<{ orders: OrderRow[]; total: number }>(`/orders?${params}`)
       .then((d) => { setOrders(d.orders); setTotal(d.total); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [page, q, statusFilter]);
+  }, [page, q, statusFilter, from, to]);
 
   useEffect(() => { load(); }, [load]);
 
   const updateStatus = async (id: string, status: string) => {
     await adminApi.put(`/orders/${id}`, { status });
     load();
+  };
+
+  const updateTracking = async (id: string, trackingNumber: string, trackingCarrier: string) => {
+    try {
+      await adminApi.put(`/orders/${id}/tracking`, { trackingNumber, trackingCarrier });
+      showToast('Tracking saved', true);
+      load();
+      if (viewing?.id === id) {
+        setViewing((v) => v ? { ...v, trackingNumber, trackingCarrier } : null);
+      }
+    } catch (e: any) {
+      showToast(e.message, false);
+    }
+  };
+
+  const updateNotes = async (id: string, notes: string) => {
+    try {
+      await adminApi.put(`/orders/${id}`, { notes });
+      showToast('Notes saved', true);
+      load();
+      if (viewing?.id === id) setViewing((v) => v ? { ...v, notes } : null);
+    } catch (e: any) {
+      showToast(e.message, false);
+    }
   };
 
   const handleDelete = async () => {
@@ -55,112 +98,108 @@ export default function Orders() {
     load();
   };
 
+  const handlePrint = (o: OrderRow) => {
+    const html = printInvoice(o);
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 400);
+  };
+
+  /* ── Order detail view ── */
   if (viewing) {
-    return (
-      <div>
-        <PageHeader title={`Order #${viewing.id.slice(0, 8)}`}>
-          <Btn variant="ghost" onClick={() => setViewing(null)}><ChevronLeft className="h-4 w-4" /> Back</Btn>
-        </PageHeader>
-        <div className="max-w-3xl space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-gray-200 bg-white p-5">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Customer</h3>
-              <p className="text-sm text-gray-700">{viewing.fullName}</p>
-              <p className="text-sm text-gray-500">{viewing.email}</p>
-              {viewing.phone && <p className="text-sm text-gray-500">{viewing.phone}</p>}
-            </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-5">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Shipping Address</h3>
-              <p className="text-sm text-gray-700">{viewing.address}</p>
-              <p className="text-sm text-gray-700">{viewing.city}, {viewing.postalCode}</p>
-              <p className="text-sm text-gray-700">{viewing.country}</p>
-            </div>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-gray-900">Status</h3>
-              <select
-                value={viewing.status}
-                onChange={(e) => { updateStatus(viewing.id, e.target.value); setViewing({ ...viewing, status: e.target.value }); }}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-              </select>
-            </div>
-            <Badge color={statusColor(viewing.status)}>{viewing.status}</Badge>
-            <p className="mt-2 text-xs text-gray-500">Placed {new Date(viewing.createdAt).toLocaleString()}</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  <th className="px-5 py-3">Item</th>
-                  <th className="px-5 py-3">Qty</th>
-                  <th className="px-5 py-3">Price</th>
-                  <th className="px-5 py-3">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {viewing.items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-5 py-3 font-medium text-gray-900">{item.productName}{item.variant && <span className="text-xs text-gray-500 ml-1">({item.variant})</span>}</td>
-                    <td className="px-5 py-3">{item.quantity}</td>
-                    <td className="px-5 py-3">${Number(item.unitPrice).toFixed(2)}</td>
-                    <td className="px-5 py-3 font-medium">${(Number(item.unitPrice) * item.quantity).toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t border-gray-200">
-                <tr><td className="px-5 py-2 text-right text-gray-500" colSpan={3}>Subtotal</td><td className="px-5 py-2 font-medium">${Number(viewing.subtotal).toFixed(2)}</td></tr>
-                <tr><td className="px-5 py-2 text-right text-gray-500" colSpan={3}>Shipping</td><td className="px-5 py-2 font-medium">${Number(viewing.shipping).toFixed(2)}</td></tr>
-                <tr className="text-base"><td className="px-5 py-3 text-right font-semibold text-gray-900" colSpan={3}>Total</td><td className="px-5 py-3 font-semibold text-gray-900">${Number(viewing.total).toFixed(2)}</td></tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      </div>
-    );
+    return <OrderDetail
+      order={viewing}
+      onBack={() => setViewing(null)}
+      onStatusChange={(status) => { updateStatus(viewing.id, status); setViewing({ ...viewing, status }); }}
+      onTrackingChange={updateTracking}
+      onNotesChange={updateNotes}
+      onPrint={() => handlePrint(viewing)}
+      toast={toast}
+    />;
   }
 
   return (
     <>
-      <PageHeader title="Orders" subtitle="View all customer orders. Click the eye icon to see order details and change status." />
+      {toast && <Toast msg={toast.msg} ok={toast.ok} />}
+      <PageHeader title="Orders" subtitle="Manage customer orders, update status, add tracking." />
 
-      <div className="mb-4 flex flex-wrap gap-3">
-        <div className="w-64"><SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search by name or email…" /></div>
-        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+      {/* Filters */}
+      <div className="mb-3 flex flex-wrap gap-2 items-center">
+        <div className="w-56">
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search name or email…" />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+          className="rounded-md border border-gray-300 px-2.5 py-1.5 text-xs text-gray-700 focus:border-indigo-500 focus:outline-none"
+        >
           <option value="">All statuses</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+          ))}
         </select>
+        <DateRangePicker
+          from={from}
+          to={to}
+          onChange={(f, t) => { setFrom(f); setTo(t); setPage(1); }}
+        />
       </div>
 
-      {error ? <ErrorBox message={error} onRetry={load} /> : loading ? <Loading /> : orders.length === 0 ? <Empty message="No orders found" /> : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      {error ? (
+        <ErrorBox message={error} onRetry={load} />
+      ) : loading ? (
+        <Loading />
+      ) : orders.length === 0 ? (
+        <Empty message="No orders found" />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3 w-20">Actions</th>
+              <tr className="border-b border-gray-100 text-left text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                <th className="px-3 py-2.5">Order</th>
+                <th className="px-3 py-2.5">Customer</th>
+                <th className="px-3 py-2.5">Total</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5 hidden md:table-cell">Tracking</th>
+                <th className="px-3 py-2.5 hidden sm:table-cell">Date</th>
+                <th className="px-3 py-2.5 w-16">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-50">
               {orders.map((o) => (
                 <tr key={o.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono text-xs text-gray-500">#{o.id.slice(0, 8)}</td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">{o.fullName}</p>
-                    <p className="text-xs text-gray-500">{o.email}</p>
+                  <td className="px-3 py-2.5 font-mono text-[11px] text-gray-500">
+                    #{o.id.slice(0, 8)}
                   </td>
-                  <td className="px-4 py-3 font-medium">${Number(o.total).toFixed(2)}</td>
-                  <td className="px-4 py-3"><Badge color={statusColor(o.status)}>{o.status}</Badge></td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{new Date(o.createdAt).toLocaleDateString()}</td>
-                  <td className="px-4 py-3">
-                    <button onClick={() => setViewing(o)} className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600">
-                      <Eye className="h-4 w-4" />
+                  <td className="px-3 py-2.5">
+                    <p className="text-xs font-medium text-gray-900">{o.fullName}</p>
+                    <p className="text-[11px] text-gray-500">{o.email}</p>
+                  </td>
+                  <td className="px-3 py-2.5 text-sm font-medium">${Number(o.total).toFixed(2)}</td>
+                  <td className="px-3 py-2.5">
+                    <Badge color={statusColor(o.status)}>{o.status}</Badge>
+                  </td>
+                  <td className="px-3 py-2.5 hidden md:table-cell">
+                    {o.trackingNumber ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-green-700">
+                        <Truck className="h-3 w-3" />{o.trackingNumber}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-gray-400">—</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 text-[11px] text-gray-400 hidden sm:table-cell">
+                    {new Date(o.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <button
+                      onClick={() => setViewing(o)}
+                      className="rounded-md px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
+                    >
+                      View
                     </button>
                   </td>
                 </tr>
@@ -171,7 +210,261 @@ export default function Orders() {
       )}
 
       <Pagination page={page} total={total} limit={20} onChange={setPage} />
-      <ConfirmDialog open={!!deleting} title="Delete Order" message="Delete this order? This cannot be undone." onConfirm={handleDelete} onCancel={() => setDeleting(null)} />
+      <ConfirmDialog
+        open={!!deleting}
+        title="Delete Order"
+        message="Delete this order? This cannot be undone."
+        onConfirm={handleDelete}
+        onCancel={() => setDeleting(null)}
+      />
     </>
   );
+}
+
+/* ── Order Detail ── */
+function OrderDetail({
+  order, onBack, onStatusChange, onTrackingChange, onNotesChange, onPrint, toast,
+}: {
+  order: OrderRow;
+  onBack: () => void;
+  onStatusChange: (status: string) => void;
+  onTrackingChange: (id: string, number: string, carrier: string) => void;
+  onNotesChange: (id: string, notes: string) => void;
+  onPrint: () => void;
+  toast: { msg: string; ok: boolean } | null;
+}) {
+  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber ?? '');
+  const [trackingCarrier, setTrackingCarrier] = useState(order.trackingCarrier ?? '');
+  const [notes, setNotes] = useState(order.notes ?? '');
+
+  return (
+    <div>
+      {toast && <Toast msg={toast.msg} ok={toast.ok} />}
+      <PageHeader title={`Order #${order.id.slice(0, 8).toUpperCase()}`}>
+        <Btn variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-3.5 w-3.5" /> Back</Btn>
+        <Btn variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> Print Invoice</Btn>
+      </PageHeader>
+
+      <div className="max-w-3xl space-y-4">
+        {/* Customer + shipping side-by-side */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <h4 className="text-xs font-semibold text-gray-700 mb-2">Customer</h4>
+            <p className="text-sm text-gray-800">{order.fullName}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{order.email}</p>
+            {order.phone && <p className="text-xs text-gray-500">{order.phone}</p>}
+          </div>
+          <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <h4 className="text-xs font-semibold text-gray-700 mb-2">Shipping Address</h4>
+            <p className="text-xs text-gray-700 leading-relaxed">
+              {order.address}<br />
+              {order.city}, {order.postalCode}<br />
+              {order.country}
+            </p>
+          </div>
+        </div>
+
+        {/* Status + date */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-gray-700">Status</label>
+              <select
+                value={order.status}
+                onChange={(e) => onStatusChange(e.target.value)}
+                className="rounded-md border border-gray-300 px-2.5 py-1 text-xs focus:border-indigo-500 focus:outline-none"
+              >
+                {(['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const).map((s) => (
+                  <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                ))}
+              </select>
+            </div>
+            <p className="text-xs text-gray-400 ml-auto">
+              Placed {new Date(order.createdAt).toLocaleString()}
+            </p>
+          </div>
+        </div>
+
+        {/* Tracking */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <h4 className="text-xs font-semibold text-gray-700 mb-3 flex items-center gap-1.5">
+            <Truck className="h-3.5 w-3.5" /> Fulfillment Tracking
+          </h4>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-[11px] font-medium text-gray-600 mb-1">Tracking Number</label>
+              <input
+                value={trackingNumber}
+                onChange={(e) => setTrackingNumber(e.target.value)}
+                placeholder="e.g. DHL-123456789"
+                className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-gray-600 mb-1">Carrier</label>
+              <input
+                value={trackingCarrier}
+                onChange={(e) => setTrackingCarrier(e.target.value)}
+                placeholder="e.g. DHL Express"
+                className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+          <div className="mt-3">
+            <Btn size="sm" onClick={() => onTrackingChange(order.id, trackingNumber, trackingCarrier)}>
+              Save Tracking
+            </Btn>
+          </div>
+        </div>
+
+        {/* Notes */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <h4 className="text-xs font-semibold text-gray-700 mb-2">Order Notes</h4>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            placeholder="Add a note about this order…"
+            className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none resize-none"
+          />
+          <div className="mt-2">
+            <Btn size="sm" variant="secondary" onClick={() => onNotesChange(order.id, notes)}>
+              Save Note
+            </Btn>
+          </div>
+        </div>
+
+        {/* Items table */}
+        <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100 text-left text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                <th className="px-4 py-2.5">Item</th>
+                <th className="px-4 py-2.5 text-right">Qty</th>
+                <th className="px-4 py-2.5 text-right">Price</th>
+                <th className="px-4 py-2.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {order.items.map((item) => (
+                <tr key={item.id}>
+                  <td className="px-4 py-2.5">
+                    <span className="font-medium text-gray-800 text-xs">{item.productName}</span>
+                    {item.variant && (
+                      <span className="ml-1.5 text-[11px] text-gray-400">({item.variant})</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-right">{item.quantity}</td>
+                  <td className="px-4 py-2.5 text-xs text-right">${Number(item.unitPrice).toFixed(2)}</td>
+                  <td className="px-4 py-2.5 text-xs font-medium text-right">
+                    ${(Number(item.unitPrice) * item.quantity).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t border-gray-200 text-xs">
+              <tr>
+                <td className="px-4 py-2 text-right text-gray-500" colSpan={3}>Subtotal</td>
+                <td className="px-4 py-2 text-right font-medium">${Number(order.subtotal).toFixed(2)}</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2 text-right text-gray-500" colSpan={3}>Shipping</td>
+                <td className="px-4 py-2 text-right font-medium">${Number(order.shipping).toFixed(2)}</td>
+              </tr>
+              <tr className="text-sm font-semibold text-gray-900">
+                <td className="px-4 py-2.5 text-right" colSpan={3}>Total</td>
+                <td className="px-4 py-2.5 text-right">${Number(order.total).toFixed(2)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Print invoice HTML ── */
+function printInvoice(o: OrderRow): string {
+  const rows = o.items.map((it) => `
+    <tr>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee">${it.productName}${it.variant ? ` (${it.variant})` : ''}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">${it.quantity}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">$${Number(it.unitPrice).toFixed(2)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;font-weight:600">$${(Number(it.unitPrice) * it.quantity).toFixed(2)}</td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Invoice #${o.id.slice(0, 8).toUpperCase()}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111; padding: 48px; font-size: 13px; line-height: 1.5; }
+    h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
+    .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #666; margin-bottom: 4px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #666; padding: 10px 12px; border-bottom: 2px solid #111; text-align: left; }
+    th:last-child, td:last-child { text-align: right; }
+    th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: right; }
+    tfoot tr td { padding: 8px 12px; }
+    tfoot tr:last-child td { font-weight: 700; font-size: 15px; border-top: 2px solid #111; }
+    .tracking { margin-top: 24px; padding: 12px 16px; background: #f5f5f5; border-radius: 6px; font-size: 12px; }
+    @media print { body { padding: 24px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#0D9488;margin-bottom:8px">SurgiPro</div>
+      <h1>Invoice</h1>
+      <p style="margin-top:4px;color:#666">#${o.id.slice(0, 8).toUpperCase()}</p>
+    </div>
+    <div style="text-align:right">
+      <p class="label">Date</p>
+      <p>${new Date(o.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      <p style="margin-top:12px" class="label">Status</p>
+      <p style="font-weight:600;text-transform:capitalize">${o.status}</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div>
+      <p class="label">Bill To</p>
+      <p style="font-weight:600">${o.fullName}</p>
+      <p>${o.email}</p>
+      ${o.phone ? `<p>${o.phone}</p>` : ''}
+    </div>
+    <div>
+      <p class="label">Ship To</p>
+      <p>${o.address}</p>
+      <p>${o.city}, ${o.postalCode}</p>
+      <p>${o.country}</p>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th>Qty</th>
+        <th>Unit Price</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+    <tfoot>
+      <tr><td colspan="3" style="text-align:right;color:#666">Subtotal</td><td>$${Number(o.subtotal).toFixed(2)}</td></tr>
+      <tr><td colspan="3" style="text-align:right;color:#666">Shipping</td><td>$${Number(o.shipping).toFixed(2)}</td></tr>
+      <tr><td colspan="3" style="text-align:right">Total (${o.currency || 'USD'})</td><td>$${Number(o.total).toFixed(2)}</td></tr>
+    </tfoot>
+  </table>
+  ${o.trackingNumber ? `
+  <div class="tracking">
+    <strong>Tracking:</strong> ${o.trackingNumber}${o.trackingCarrier ? ` via ${o.trackingCarrier}` : ''}
+  </div>` : ''}
+  ${o.notes ? `<div class="tracking" style="margin-top:8px"><strong>Notes:</strong> ${o.notes}</div>` : ''}
+  <p style="margin-top:40px;font-size:11px;color:#999;text-align:center">Thank you for your business — SurgiPro Surgical Instruments</p>
+</body>
+</html>`;
 }

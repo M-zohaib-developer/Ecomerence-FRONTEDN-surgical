@@ -38,7 +38,7 @@ export default function TrustedBy() {
 
   return (
     <section ref={sectionRef} className="border-y border-line bg-surface">
-      <div className="container-editorial py-10 lg:py-14">
+      <div className="container-editorial py-8 lg:py-10">
         <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr] lg:gap-14">
           <div className="max-w-[220px] lg:border-r lg:border-line lg:pr-10">
             <p className="eyebrow-plain">

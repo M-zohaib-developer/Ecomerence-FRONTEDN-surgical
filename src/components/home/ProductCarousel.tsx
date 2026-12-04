@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { gsap } from '@/lib/gsap';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import ProductCard from '../ProductCard';
 import type { Product } from '@/lib/types';
 
@@ -17,10 +19,12 @@ export default function ProductCarousel({
   title, eyebrow, subtitle, products, viewAllTo = '/shop', dark = false,
 }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragState = useRef({ startX: 0, scrollLeft: 0, isDown: false, moved: false });
+  const reduced = useReducedMotion();
 
   const checkArrows = useCallback(() => {
     const el = trackRef.current;
@@ -38,6 +42,37 @@ export default function ProductCarousel({
     ro.observe(el);
     return () => { el.removeEventListener('scroll', checkArrows); ro.disconnect(); };
   }, [checkArrows, products.length]);
+
+  // Staggered card reveal as carousel enters viewport
+  useEffect(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    if (!section || !track || reduced || products.length === 0) return;
+
+    const cards = track.querySelectorAll('.carousel-card');
+    if (!cards.length) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        cards,
+        { opacity: 0, y: 32 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: track,
+            start: 'top 86%',
+            once: true,
+          },
+        }
+      );
+    }, section);
+
+    return () => ctx.revert();
+  }, [reduced, products.length]);
 
   const scroll = (dir: -1 | 1) => {
     const el = trackRef.current;
@@ -77,7 +112,8 @@ export default function ProductCarousel({
 
   return (
     <section
-      className={`py-14 lg:py-20 ${dark ? '' : 'bg-surface'}`}
+      ref={sectionRef}
+      className={`py-10 lg:py-14 ${dark ? '' : 'bg-surface'}`}
       style={dark ? { background: 'rgb(var(--rgb-primary))' } : undefined}
     >
       <div className="container-editorial">

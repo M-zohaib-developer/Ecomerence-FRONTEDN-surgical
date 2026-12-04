@@ -36,7 +36,7 @@ export default function Newsletter() {
   };
 
   return (
-    <section ref={sectionRef} className="container-editorial py-14 lg:py-20">
+    <section ref={sectionRef} className="container-editorial py-10 lg:py-14">
       <div
         className="relative overflow-hidden rounded-xl2 px-6 py-16 sm:px-10 lg:px-16 lg:py-20"
         style={{ background: 'rgb(var(--rgb-primary))' }}
