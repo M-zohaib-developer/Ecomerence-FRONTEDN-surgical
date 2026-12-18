@@ -4,6 +4,7 @@ import { Award, RotateCcw, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
 import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
+import { optimizeImg } from '@/lib/img';
 import { useImageReveal } from '@/hooks/useImageReveal';
 
 /**
@@ -16,7 +17,7 @@ import { useImageReveal } from '@/hooks/useImageReveal';
  *   - CTA button
  */
 export default function WhyUs() {
-  const { t } = useContent('home');
+  const { t, loading: contentLoading } = useContent('home');
   const reduced = useReducedMotion();
 
   const sectionRef   = useRef<HTMLElement>(null);
@@ -65,7 +66,7 @@ export default function WhyUs() {
   }, [reduced]);
 
   const img = t('craftStory', 'image',
-    'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=1200&auto=format&fit=crop&q=80');
+    '/uploads/library/scissors-tray-row.webp');
 
   const PROMISES = [
     { Icon: Truck,       title: t('promises', 'promise1_title', 'Free Worldwide Shipping'),  text: t('promises', 'promise1_text', 'On orders over $500') },
@@ -92,7 +93,7 @@ export default function WhyUs() {
           />
           <img
             ref={imgRef}
-            src={img}
+            src={contentLoading ? undefined : optimizeImg(img, 1000)}
             alt="SurgiPro precision craftsmanship"
             loading="lazy"
             className="aspect-[4/3] w-full object-cover"

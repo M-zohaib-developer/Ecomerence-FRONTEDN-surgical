@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { optimizeImg } from '@/lib/img';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useContent } from '@/lib/useContent';
 
 const DEFAULT_IMAGES = [
-  { src: 'https://images.unsplash.com/photo-1551190822-a9ce113ac100?w=900&auto=format&q=80', alt: 'Surgical instruments on sterile tray' },
-  { src: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=900&auto=format&q=80', alt: 'Precision forceps close-up' },
-  { src: 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=900&auto=format&q=80', alt: 'Scissors and clamps' },
-  { src: 'https://images.unsplash.com/photo-1583912267550-d6c2b51d0bb0?w=900&auto=format&q=80', alt: 'Scalpel handles and blades' },
-  { src: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=900&auto=format&q=80', alt: 'Diagnostic instruments' },
-  { src: 'https://images.unsplash.com/photo-1530497610245-b1bbd09b0f4a?w=900&auto=format&q=80', alt: 'Medical tools arrangement' },
-  { src: 'https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=900&auto=format&q=80', alt: 'Operating room equipment' },
-  { src: 'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=900&auto=format&q=80', alt: 'Stainless steel instruments' },
+  { src: '/uploads/library/scissors-sterile-pack.webp', alt: 'Surgical instruments on sterile tray' },
+  { src: '/uploads/library/forceps-on-drape.webp', alt: 'Precision forceps close-up' },
+  { src: '/uploads/library/scissors-pile-soft.webp', alt: 'Scissors and clamps' },
+  { src: '/uploads/library/scalpel-blade-wood.webp', alt: 'Scalpel handles and blades' },
+  { src: '/uploads/library/needle-holders-drape.webp', alt: 'Needle holders on a sterile drape' },
+  { src: '/uploads/library/instrument-tray-green.webp', alt: 'Instruments in a sterilisation tray' },
+  { src: '/uploads/library/forceps-theatre-hanging.webp', alt: 'Forceps ready in theatre' },
+  { src: '/uploads/library/forceps-bowl-drape.webp', alt: 'Stainless steel forceps beside a bowl' },
 ];
 
 export default function ImageScroller() {
@@ -139,9 +140,10 @@ export default function ImageScroller() {
               style={{ pointerEvents: isDragging ? 'none' : 'auto' }}
             >
               <img
-                src={img.src}
+                src={optimizeImg(img.src, 760)}
                 alt={img.alt}
-                loading={i < 4 ? 'eager' : 'lazy'}
+                loading="lazy"
+                decoding="async"
                 draggable={false}
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />

@@ -135,8 +135,16 @@ export default function Login() {
           {/* Left — Branding */}
           <div className="auth-line hidden lg:block">
             <div className="flex items-center gap-3">
-              <Shield className="h-8 w-8 text-accent" />
-              <span className="font-display text-2xl font-medium text-ink">{settings.storeName}</span>
+              <img
+                src={(() => {
+                  const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+                  return settings.storeLogo
+                    ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
+                    : '/logo-full.png';
+                })()}
+                alt={settings.storeName}
+                className="h-10 w-auto max-w-[200px] object-contain"
+              />
             </div>
             <h2 className="mt-8 font-display text-[40px] font-medium leading-[1.08] tracking-tightest text-ink xl:text-[48px]">
               {mode === 'signin'
@@ -171,9 +179,16 @@ export default function Login() {
                   animate={{ opacity: 1 }}
                   className="text-center"
                 >
-                  <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-accent/10">
-                    <Shield className="h-7 w-7 text-accent" />
-                  </span>
+                  <img
+                    src={(() => {
+                      const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+                      return settings.storeLogo
+                        ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
+                        : '/logo-full.png';
+                    })()}
+                    alt={settings.storeName}
+                    className="mx-auto h-10 w-auto max-w-[180px] object-contain"
+                  />
                   <p className="mt-5 font-display text-2xl text-ink">Welcome back</p>
                   <p className="mt-2 text-sm text-muted">{userEmail}</p>
                   <div className="mt-8 flex flex-col gap-3">
@@ -187,8 +202,16 @@ export default function Login() {
                 <>
                   {/* Mobile branding */}
                   <div className="mb-6 flex items-center gap-2 lg:hidden">
-                    <Shield className="h-5 w-5 text-accent" />
-                    <span className="font-display text-lg font-medium text-ink">{settings.storeName}</span>
+                    <img
+                      src={(() => {
+                        const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
+                        return settings.storeLogo
+                          ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
+                          : '/logo-full.png';
+                      })()}
+                      alt={settings.storeName}
+                      className="h-8 w-auto max-w-[160px] object-contain"
+                    />
                   </div>
 
                   <p className="eyebrow-plain text-accent">
@@ -357,7 +380,7 @@ export default function Login() {
               )}
             </div>
 
-            <p className="mt-5 text-center text-xs text-subtle">
+            <p className="mt-5 text-center text-xs text-muted">
               By continuing, you agree to {settings.storeName}'s Terms of Service and Privacy Policy.
             </p>
           </div>

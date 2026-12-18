@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ShieldCheck, Gem, Award, Headphones, Sparkles, Stethoscope } from 'lucide-react';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
@@ -86,98 +86,97 @@ export default function Categories() {
 
   if (categories.length === 0) return null;
 
+  const featured = categories.slice(0, 4);
+  const tiles    = categories.slice(0, 6);
+  const benefits = [
+    { icon: ShieldCheck, title: 'ISO 13485 Certified', text: 'Quality-audited at every step.' },
+    { icon: Gem,         title: 'Surgical-Grade Steel', text: 'German stainless, hand-finished.' },
+    { icon: Award,       title: 'Lifetime Value',       text: 'Built to outlast thousands of cycles.' },
+    { icon: Headphones,  title: 'Dedicated Support',    text: 'Specialists on call for your OR.' },
+  ];
+
   return (
     <section ref={sectionRef} className="container-editorial py-14 lg:py-20">
-      {/* Section head */}
-      <div
-        ref={headingRef}
-        className="mb-8 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end border-b border-line pb-6"
-      >
-        <div>
-          <p className="eyebrow">
-            {t('categories', 'eyebrow', 'Shop by Specialty')}
-          </p>
-          <h2 className="mt-3 font-display text-[30px] sm:text-[38px] lg:text-[44px] font-medium text-ink tracking-tightest leading-[1.05] max-w-[640px]">
-            {t('categories', 'title', 'Every procedure. Every instrument.')}
-          </h2>
-          <p className="mt-3 max-w-[520px] text-muted text-[15px] leading-relaxed">
-            {t('categories', 'subtitle',
-              'From general surgery to microsurgical precision — browse our curated specialties, each forged to ISO 13485.')}
-          </p>
-        </div>
-        <Link
-          to="/shop"
-          className="group inline-flex items-center gap-2 self-end rounded-full border border-line-strong px-5 py-2.5 text-[13px] font-medium text-ink transition hover:border-primary hover:bg-surface-alt"
-        >
-          View full catalogue
-          <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
+      <div ref={headingRef} className="mb-8">
+        <p className="eyebrow">{t('categories', 'eyebrow', 'Shop by Specialty')}</p>
       </div>
 
-      {/* Category grid */}
-      <div ref={gridRef} className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4 lg:grid-rows-2 lg:auto-rows-fr">
-        {categories.map((cat, i) => {
-          const isFeature = i === 0;
-          const isWide    = i === 5;
-          const cls = isFeature
-            ? 'col-span-2 row-span-2 lg:col-span-2 lg:row-span-2'
-            : isWide ? 'col-span-2 lg:col-span-4' : '';
-          const aspectCls = isFeature
-            ? 'aspect-square lg:aspect-auto lg:h-full lg:min-h-[560px]'
-            : isWide ? 'aspect-[16/7]' : 'aspect-[4/5]';
-
-          return (
-            <div key={cat.id} className={`cat-card ${cls}`}>
-              <Link
-                to={`/shop?category=${encodeURIComponent(cat.name)}`}
-                className={`group relative block w-full overflow-hidden rounded-xl2 bg-surface-alt border border-line surgical-img-adjust ${aspectCls}`}
-              >
-                {/* Cover-sheet — starts at xPercent:0 (set by GSAP), slides right on reveal */}
-                <div
-                  className="reveal-cover absolute inset-0 z-20 pointer-events-none"
-                  style={{ backgroundColor: 'rgb(var(--rgb-surface-alt))', transform: 'translateX(0%)' }}
-                  aria-hidden="true"
-                />
-
-                {cat.image && (
-                  <img
-                    src={cat.image}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                  />
-                )}
-
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/75 via-black/15 to-transparent transition duration-500 group-hover:from-black/85" />
-
-                {/* Specialty chip */}
-                <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 backdrop-blur-sm px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest2 text-white">
-                  Specialty · {String(i + 1).padStart(2, '0')}
-                </span>
-
-                {/* Info */}
-                <div className="absolute inset-x-5 bottom-5 z-10 flex items-end justify-between gap-3 text-white">
-                  <div>
-                    <h3 className={`font-display font-medium transition duration-300 group-hover:translate-x-1 ${
-                      isFeature ? 'text-[26px] sm:text-[32px] leading-tight' : 'text-xl sm:text-[22px]'
-                    }`}>
-                      {cat.name}
-                    </h3>
-                    {isFeature && (
-                      <p className="mt-1.5 max-w-xs text-[13px] text-white/75">
-                        Hand-selected tools for the world's busiest operating rooms.
-                      </p>
-                    )}
-                  </div>
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/15 backdrop-blur-sm text-white transition duration-300 group-hover:bg-accent group-hover:border-accent group-hover:scale-110">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
+      {/* Asymmetric masonry: featured card + 6 specialty tiles */}
+      <div ref={gridRef} className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {/* Featured card */}
+        <div className="cat-card">
+          <div className="relative flex h-full min-h-[480px] flex-col justify-end overflow-hidden rounded-xl2 bg-primary p-7 sm:p-9 text-white shadow-[0_20px_50px_-20px_rgba(10,20,50,0.55)]">
+            <div className="reveal-cover absolute inset-0 z-20 pointer-events-none" style={{ backgroundColor: 'rgb(var(--rgb-surface-alt))' }} aria-hidden="true" />
+            {categories[0]?.image && (
+              <img src={categories[0].image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1a33] via-[#0b1a33]/80 to-[#0b1a33]/30" />
+            <div className="relative z-10">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4af6a]/50 bg-[#d4af6a]/10 px-3 py-1 text-[10px] font-mono uppercase tracking-widest2 text-[#e8c98a]">
+                <Sparkles className="h-3 w-3" /> Featured
+              </span>
+              <h2 className="mt-5 font-display text-[32px] sm:text-[40px] lg:text-[46px] font-medium tracking-tightest leading-[1.04] text-white">
+                {t('categories', 'title', 'Every procedure. Every instrument.')}
+              </h2>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {featured.map(c => (
+                  <li key={c.id} className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[12px] text-sky-100 backdrop-blur-sm">{c.name}</li>
+                ))}
+              </ul>
+              <p className="mt-5 max-w-[420px] text-[15px] leading-relaxed text-white/75">
+                {t('categories', 'subtitle', 'From general surgery to microsurgery — precision instruments for every discipline.')}
+              </p>
+              <Link to="/shop" className="group mt-7 inline-flex items-center gap-2 rounded-full bg-[#d4af6a] px-6 py-3 text-[13px] font-semibold text-[#0b1a33] transition hover:bg-[#e8c98a] hover:shadow-lg">
+                View full catalogue
+                <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
-          );
-        })}
+          </div>
+        </div>
+
+        {/* 6 tiles */}
+        <div className="grid grid-cols-2 gap-4 sm:gap-5 sm:grid-cols-3 sm:grid-rows-2">
+          {tiles.map((cat, i) => {
+            return (
+              <div key={cat.id} className="cat-card">
+                <Link
+                  to={`/shop?category=${encodeURIComponent(cat.slug || cat.name)}`}
+                  className={`group relative block h-full w-full overflow-hidden rounded-xl2 bg-surface-alt border border-line shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl surgical-img-adjust aspect-[4/5] sm:aspect-auto sm:min-h-[230px]`}
+                >
+                  <div className="reveal-cover absolute inset-0 z-20 pointer-events-none" style={{ backgroundColor: 'rgb(var(--rgb-surface-alt))' }} aria-hidden="true" />
+                  {cat.image && (
+                    <img src={cat.image} alt={cat.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
+                  )}
+                  <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0b1a33]/85 via-[#0b1a33]/20 to-transparent transition duration-500 group-hover:from-[#0b1a33]/95" />
+                  <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/35 backdrop-blur-sm px-2 py-0.5 text-[9px] font-mono uppercase tracking-widest2 text-white">
+                    <Stethoscope className="h-3 w-3" /> {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <div className="absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-2 text-white">
+                    <h3 className="font-display text-[15px] sm:text-[17px] font-medium leading-tight text-white transition duration-300 group-hover:translate-x-0.5">{cat.name}</h3>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 bg-white/15 backdrop-blur-sm transition duration-300 group-hover:bg-[#d4af6a] group-hover:border-[#d4af6a] group-hover:text-[#0b1a33] group-hover:scale-110">
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Benefits bar */}
+      <div className="mt-5 grid grid-cols-1 gap-6 rounded-xl2 bg-[#0b1a33] px-7 py-7 text-white sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
+        {benefits.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="flex items-center gap-4 lg:px-6 first:lg:pl-0">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#d4af6a]/15 text-[#e8c98a]">
+              <Icon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-[14px] font-semibold">{title}</p>
+              <p className="text-[12px] text-sky-100/70">{text}</p>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, Printer, Truck } from 'lucide-react';
+import { Archive, ChevronLeft, History, Printer, RotateCcw, Truck } from 'lucide-react';
 import { adminApi } from '@/lib/adminApi';
 import {
   PageHeader, SearchInput, Btn, Loading, ErrorBox, Empty,
@@ -10,13 +10,34 @@ interface OrderItem {
   id: string; productName: string; unitPrice: number; quantity: number; variant: string | null;
 }
 interface OrderRow {
-  id: string; email: string; fullName: string; address: string; city: string;
+  id: string; email: string; fullName: string; address: string; apartment?: string | null; city: string;
   postalCode: string; country: string; phone: string | null;
+  shippingMethod?: string; paymentMethod?: string; paymentStatus?: string;
+  billingAddress?: BillingAddress | null;
   subtotal: number; shipping: number; total: number; currency: string;
   status: string; notes: string | null;
   trackingNumber: string | null; trackingCarrier: string | null;
-  createdAt: string; updatedAt: string; items: OrderItem[];
+  createdAt: string; updatedAt: string; deletedAt?: string | null; items: OrderItem[];
+  statusEvents?: StatusEvent[];
 }
+interface BillingAddress {
+  fullName: string; address: string; apartment: string | null; city: string;
+  postalCode: string; country: string; phone: string | null;
+}
+const PAYMENT_LABEL: Record<string, string> = { cod: 'Cash on Delivery', bank_transfer: 'Bank Transfer' };
+const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'] as const;
+const payColor = (s?: string): 'green' | 'yellow' | 'gray' =>
+  s === 'paid' ? 'green' : s === 'refunded' ? 'gray' : 'yellow';
+const cap = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+
+interface StatusEvent {
+  id: string; status: string; changedBy: string | null; createdAt: string;
+}
+
+/** Escape customer-entered text before it goes into the printable invoice HTML. */
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!
+));
 
 const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const;
 
@@ -35,6 +56,7 @@ export default function Orders() {
   const [statusFilter, setStatusFilter] = useState('');
   const [from, setFrom]           = useState('');
   const [to, setTo]               = useState('');
+  const [archived, setArchived]   = useState(false);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState('');
   const [viewing, setViewing]     = useState<OrderRow | null>(null);
@@ -54,17 +76,54 @@ export default function Orders() {
     if (statusFilter) params.set('status', statusFilter);
     if (from) params.set('from', from);
     if (to)   params.set('to', to);
+    if (archived) params.set('archived', '1');
     adminApi.get<{ orders: OrderRow[]; total: number }>(`/orders?${params}`)
       .then((d) => { setOrders(d.orders); setTotal(d.total); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [page, q, statusFilter, from, to]);
+  }, [page, q, statusFilter, from, to, archived]);
 
   useEffect(() => { load(); }, [load]);
 
+  // Open the detail view, then load the full order (with its status timeline).
+  const openOrder = (o: OrderRow) => {
+    setViewing(o);
+    adminApi.get<OrderRow>(`/orders/${o.id}`)
+      .then((full) => setViewing((v) => (v?.id === full.id ? full : v)))
+      .catch((e) => showToast(e.message, false));
+  };
+
   const updateStatus = async (id: string, status: string) => {
-    await adminApi.put(`/orders/${id}`, { status });
-    load();
+    try {
+      const full = await adminApi.put<OrderRow>(`/orders/${id}`, { status });
+      setViewing((v) => (v?.id === id ? full : v));
+      showToast(`Status set to ${status}`, true);
+      load();
+    } catch (e: any) {
+      showToast(e.message, false);
+    }
+  };
+
+  const updatePayment = async (id: string, paymentStatus: string) => {
+    try {
+      const full = await adminApi.put<OrderRow>(`/orders/${id}`, { paymentStatus });
+      setViewing((v) => (v?.id === id ? full : v));
+      showToast(`Payment marked ${paymentStatus}`, true);
+      load();
+    } catch (e: any) {
+      showToast(e.message, false);
+    }
+  };
+
+  const restoreOrder = async (id: string) => {
+    try {
+      const full = await adminApi.post<OrderRow>(`/orders/${id}/restore`);
+      setViewing((v) => (v?.id === id ? full : v));
+      showToast('Order restored', true);
+      load();
+    } catch (e: any) {
+      showToast(e.message, false);
+    }
   };
 
   const updateTracking = async (id: string, trackingNumber: string, trackingCarrier: string) => {
@@ -91,12 +150,31 @@ export default function Orders() {
     }
   };
 
-  const handleDelete = async () => {
+  // "Delete" archives: the order is hidden from lists and dashboard totals but kept.
+  const handleArchive = async () => {
     if (!deleting) return;
-    await adminApi.del(`/orders/${deleting.id}`);
-    setDeleting(null);
-    load();
+    const id = deleting.id;
+    try {
+      await adminApi.del(`/orders/${id}`);
+      setDeleting(null);
+      setViewing(null);
+      showToast('Order archived', true);
+      load();
+    } catch (e: any) {
+      setDeleting(null);
+      showToast(e.message, false);
+    }
   };
+
+  const archiveDialog = (
+    <ConfirmDialog
+      open={!!deleting}
+      title="Archive Order"
+      message="Archive this order? It is hidden from the order list and dashboard totals, but nothing is erased: you can restore it from “Show archived”."
+      onConfirm={handleArchive}
+      onCancel={() => setDeleting(null)}
+    />
+  );
 
   const handlePrint = (o: OrderRow) => {
     const html = printInvoice(o);
@@ -110,15 +188,24 @@ export default function Orders() {
 
   /* ── Order detail view ── */
   if (viewing) {
-    return <OrderDetail
-      order={viewing}
-      onBack={() => setViewing(null)}
-      onStatusChange={(status) => { updateStatus(viewing.id, status); setViewing({ ...viewing, status }); }}
-      onTrackingChange={updateTracking}
-      onNotesChange={updateNotes}
-      onPrint={() => handlePrint(viewing)}
-      toast={toast}
-    />;
+    return (
+      <>
+        <OrderDetail
+          key={viewing.id}
+          order={viewing}
+          onBack={() => setViewing(null)}
+          onStatusChange={(status) => updateStatus(viewing.id, status)}
+          onPaymentChange={(ps) => updatePayment(viewing.id, ps)}
+          onTrackingChange={updateTracking}
+          onNotesChange={updateNotes}
+          onPrint={() => handlePrint(viewing)}
+          onArchive={() => setDeleting(viewing)}
+          onRestore={() => restoreOrder(viewing.id)}
+          toast={toast}
+        />
+        {archiveDialog}
+      </>
+    );
   }
 
   return (
@@ -146,6 +233,15 @@ export default function Orders() {
           to={to}
           onChange={(f, t) => { setFrom(f); setTo(t); setPage(1); }}
         />
+        <label className="ml-1 inline-flex items-center gap-1.5 text-xs text-gray-600">
+          <input
+            type="checkbox"
+            checked={archived}
+            onChange={(e) => { setArchived(e.target.checked); setPage(1); }}
+            className="h-3.5 w-3.5 rounded border-gray-300"
+          />
+          Show archived
+        </label>
       </div>
 
       {error ? (
@@ -153,7 +249,7 @@ export default function Orders() {
       ) : loading ? (
         <Loading />
       ) : orders.length === 0 ? (
-        <Empty message="No orders found" />
+        <Empty message={archived ? 'No archived orders' : 'No orders found'} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-sm">
@@ -163,6 +259,7 @@ export default function Orders() {
                 <th className="px-3 py-2.5">Customer</th>
                 <th className="px-3 py-2.5">Total</th>
                 <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5 hidden lg:table-cell">Payment</th>
                 <th className="px-3 py-2.5 hidden md:table-cell">Tracking</th>
                 <th className="px-3 py-2.5 hidden sm:table-cell">Date</th>
                 <th className="px-3 py-2.5 w-16">Actions</th>
@@ -182,6 +279,10 @@ export default function Orders() {
                   <td className="px-3 py-2.5">
                     <Badge color={statusColor(o.status)}>{o.status}</Badge>
                   </td>
+                  <td className="px-3 py-2.5 hidden lg:table-cell">
+                    <p className="text-[11px] text-gray-600">{PAYMENT_LABEL[o.paymentMethod ?? 'cod'] ?? o.paymentMethod}</p>
+                    <Badge color={payColor(o.paymentStatus)}>{o.paymentStatus ?? 'unpaid'}</Badge>
+                  </td>
                   <td className="px-3 py-2.5 hidden md:table-cell">
                     {o.trackingNumber ? (
                       <span className="inline-flex items-center gap-1 text-[11px] text-green-700">
@@ -196,7 +297,7 @@ export default function Orders() {
                   </td>
                   <td className="px-3 py-2.5">
                     <button
-                      onClick={() => setViewing(o)}
+                      onClick={() => openOrder(o)}
                       className="rounded-md px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
                     >
                       View
@@ -210,27 +311,24 @@ export default function Orders() {
       )}
 
       <Pagination page={page} total={total} limit={20} onChange={setPage} />
-      <ConfirmDialog
-        open={!!deleting}
-        title="Delete Order"
-        message="Delete this order? This cannot be undone."
-        onConfirm={handleDelete}
-        onCancel={() => setDeleting(null)}
-      />
+      {archiveDialog}
     </>
   );
 }
 
 /* ── Order Detail ── */
 function OrderDetail({
-  order, onBack, onStatusChange, onTrackingChange, onNotesChange, onPrint, toast,
+  order, onBack, onStatusChange, onPaymentChange, onTrackingChange, onNotesChange, onPrint, onArchive, onRestore, toast,
 }: {
   order: OrderRow;
   onBack: () => void;
   onStatusChange: (status: string) => void;
+  onPaymentChange: (paymentStatus: string) => void;
   onTrackingChange: (id: string, number: string, carrier: string) => void;
   onNotesChange: (id: string, notes: string) => void;
   onPrint: () => void;
+  onArchive: () => void;
+  onRestore: () => void;
   toast: { msg: string; ok: boolean } | null;
 }) {
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber ?? '');
@@ -243,9 +341,20 @@ function OrderDetail({
       <PageHeader title={`Order #${order.id.slice(0, 8).toUpperCase()}`}>
         <Btn variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="h-3.5 w-3.5" /> Back</Btn>
         <Btn variant="secondary" size="sm" onClick={onPrint}><Printer className="h-3.5 w-3.5" /> Print Invoice</Btn>
+        {order.deletedAt ? (
+          <Btn variant="secondary" size="sm" onClick={onRestore}><RotateCcw className="h-3.5 w-3.5" /> Restore</Btn>
+        ) : (
+          <Btn variant="danger" size="sm" onClick={onArchive}><Archive className="h-3.5 w-3.5" /> Archive</Btn>
+        )}
       </PageHeader>
 
       <div className="max-w-3xl space-y-4">
+        {order.deletedAt && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+            Archived {new Date(order.deletedAt).toLocaleString()}. It is hidden from the order list and
+            dashboard totals. Restore it to bring it back.
+          </div>
+        )}
         {/* Customer + shipping side-by-side */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -258,9 +367,45 @@ function OrderDetail({
             <h4 className="text-xs font-semibold text-gray-700 mb-2">Shipping Address</h4>
             <p className="text-xs text-gray-700 leading-relaxed">
               {order.address}<br />
+              {order.apartment && <>{order.apartment}<br /></>}
               {order.city}, {order.postalCode}<br />
               {order.country}
             </p>
+            <p className="mt-2 text-[11px] text-gray-500">Method: {cap(order.shippingMethod ?? 'standard')}</p>
+          </div>
+        </div>
+
+        {/* Payment + billing */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <h4 className="text-xs font-semibold text-gray-700 mb-2">Payment</h4>
+            <p className="text-sm text-gray-800">{PAYMENT_LABEL[order.paymentMethod ?? 'cod'] ?? order.paymentMethod}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <label htmlFor="pay-status" className="text-[11px] text-gray-500">Payment status</label>
+              <select
+                id="pay-status"
+                value={order.paymentStatus ?? 'unpaid'}
+                onChange={(e) => onPaymentChange(e.target.value)}
+                className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none"
+              >
+                {PAYMENT_STATUSES.map((p) => <option key={p} value={p}>{cap(p)}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <h4 className="text-xs font-semibold text-gray-700 mb-2">Billing Address</h4>
+            {order.billingAddress ? (
+              <p className="text-xs text-gray-700 leading-relaxed">
+                {order.billingAddress.fullName}<br />
+                {order.billingAddress.address}<br />
+                {order.billingAddress.apartment && <>{order.billingAddress.apartment}<br /></>}
+                {order.billingAddress.city}, {order.billingAddress.postalCode}<br />
+                {order.billingAddress.country}
+                {order.billingAddress.phone && <><br />{order.billingAddress.phone}</>}
+              </p>
+            ) : (
+              <p className="text-xs text-gray-500">Same as shipping address</p>
+            )}
           </div>
         </div>
 
@@ -283,6 +428,28 @@ function OrderDetail({
               Placed {new Date(order.createdAt).toLocaleString()}
             </p>
           </div>
+        </div>
+
+        {/* Status timeline */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <h4 className="text-xs font-semibold text-gray-700 mb-3 flex items-center gap-1.5">
+            <History className="h-3.5 w-3.5" /> Status History
+          </h4>
+          {!order.statusEvents ? (
+            <p className="text-xs text-gray-400">Loading…</p>
+          ) : order.statusEvents.length === 0 ? (
+            <p className="text-xs text-gray-400">No status changes recorded.</p>
+          ) : (
+            <ol className="space-y-2">
+              {order.statusEvents.map((ev) => (
+                <li key={ev.id} className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge color={statusColor(ev.status)}>{ev.status}</Badge>
+                  <span className="text-gray-500">{new Date(ev.createdAt).toLocaleString()}</span>
+                  {ev.changedBy && <span className="text-gray-400">· {ev.changedBy}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
 
         {/* Tracking */}
@@ -387,7 +554,7 @@ function OrderDetail({
 function printInvoice(o: OrderRow): string {
   const rows = o.items.map((it) => `
     <tr>
-      <td style="padding:8px 12px;border-bottom:1px solid #eee">${it.productName}${it.variant ? ` (${it.variant})` : ''}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee">${esc(it.productName)}${it.variant ? ` (${esc(it.variant)})` : ''}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">${it.quantity}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">$${Number(it.unitPrice).toFixed(2)}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;font-weight:600">$${(Number(it.unitPrice) * it.quantity).toFixed(2)}</td>
@@ -426,21 +593,32 @@ function printInvoice(o: OrderRow): string {
       <p class="label">Date</p>
       <p>${new Date(o.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       <p style="margin-top:12px" class="label">Status</p>
-      <p style="font-weight:600;text-transform:capitalize">${o.status}</p>
+      <p style="font-weight:600;text-transform:capitalize">${esc(o.status)}</p>
+      <p style="margin-top:12px" class="label">Payment</p>
+      <p>${esc(PAYMENT_LABEL[o.paymentMethod ?? 'cod'] ?? o.paymentMethod)} · <span style="text-transform:capitalize">${esc(o.paymentStatus ?? 'unpaid')}</span></p>
     </div>
   </div>
   <div class="grid2">
     <div>
       <p class="label">Bill To</p>
-      <p style="font-weight:600">${o.fullName}</p>
-      <p>${o.email}</p>
-      ${o.phone ? `<p>${o.phone}</p>` : ''}
+      ${o.billingAddress ? `
+      <p style="font-weight:600">${esc(o.billingAddress.fullName)}</p>
+      <p>${esc(o.email)}</p>
+      <p>${esc(o.billingAddress.address)}</p>
+      ${o.billingAddress.apartment ? `<p>${esc(o.billingAddress.apartment)}</p>` : ''}
+      <p>${esc(o.billingAddress.city)}, ${esc(o.billingAddress.postalCode)}</p>
+      <p>${esc(o.billingAddress.country)}</p>
+      ${o.billingAddress.phone ? `<p>${esc(o.billingAddress.phone)}</p>` : ''}` : `
+      <p style="font-weight:600">${esc(o.fullName)}</p>
+      <p>${esc(o.email)}</p>
+      ${o.phone ? `<p>${esc(o.phone)}</p>` : ''}`}
     </div>
     <div>
       <p class="label">Ship To</p>
-      <p>${o.address}</p>
-      <p>${o.city}, ${o.postalCode}</p>
-      <p>${o.country}</p>
+      <p>${esc(o.address)}</p>
+      ${o.apartment ? `<p>${esc(o.apartment)}</p>` : ''}
+      <p>${esc(o.city)}, ${esc(o.postalCode)}</p>
+      <p>${esc(o.country)}</p>
     </div>
   </div>
   <table>
@@ -456,14 +634,14 @@ function printInvoice(o: OrderRow): string {
     <tfoot>
       <tr><td colspan="3" style="text-align:right;color:#666">Subtotal</td><td>$${Number(o.subtotal).toFixed(2)}</td></tr>
       <tr><td colspan="3" style="text-align:right;color:#666">Shipping</td><td>$${Number(o.shipping).toFixed(2)}</td></tr>
-      <tr><td colspan="3" style="text-align:right">Total (${o.currency || 'USD'})</td><td>$${Number(o.total).toFixed(2)}</td></tr>
+      <tr><td colspan="3" style="text-align:right">Total (${esc(o.currency || 'USD')})</td><td>$${Number(o.total).toFixed(2)}</td></tr>
     </tfoot>
   </table>
   ${o.trackingNumber ? `
   <div class="tracking">
-    <strong>Tracking:</strong> ${o.trackingNumber}${o.trackingCarrier ? ` via ${o.trackingCarrier}` : ''}
+    <strong>Tracking:</strong> ${esc(o.trackingNumber)}${o.trackingCarrier ? ` via ${esc(o.trackingCarrier)}` : ''}
   </div>` : ''}
-  ${o.notes ? `<div class="tracking" style="margin-top:8px"><strong>Notes:</strong> ${o.notes}</div>` : ''}
+  ${o.notes ? `<div class="tracking" style="margin-top:8px"><strong>Notes:</strong> ${esc(o.notes)}</div>` : ''}
   <p style="margin-top:40px;font-size:11px;color:#999;text-align:center">Thank you for your business — SurgiPro Surgical Instruments</p>
 </body>
 </html>`;

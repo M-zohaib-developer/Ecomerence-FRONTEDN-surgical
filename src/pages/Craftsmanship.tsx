@@ -10,13 +10,18 @@ export default function Craftsmanship() {
   const workshopRef  = useRef<HTMLElement>(null);
   const reduced      = useReducedMotion();
 
+  /* Saved admin fields are step_01 … step_06 (Website Content → Craftsmanship).
+     Older code read step_1 … step_6, so admin edits were ignored; both are read now. */
+  const step = (n: number, key: string, fallback: string) =>
+    t(`step_${String(n).padStart(2, '0')}`, key, t(`step_${n}`, key, fallback));
+
   const STEPS = [
-    { n: t('step_1', 'number', '01'), title: t('step_1', 'title', 'Steel Selection'),     text: t('step_1', 'text', 'We source certified medical-grade stainless steel from approved European mills. Each batch is tested for composition and hardness.') },
-    { n: t('step_2', 'number', '02'), title: t('step_2', 'title', 'Die Forging'),       text: t('step_2', 'text', 'Steel blanks are heated to precise temperatures and drop-forged into shape, aligning grain structure for maximum strength.') },
-    { n: t('step_3', 'number', '03'), title: t('step_3', 'title', 'Grinding & Filing'), text: t('step_3', 'text', 'CNC and hand grinding bring each instrument to final dimensions. Skilled craftsmen remove micro-burrs machines can miss.') },
-    { n: t('step_4', 'number', '04'), title: t('step_4', 'title', 'Heat Treatment'),    text: t('step_4', 'text', 'Instruments are hardened and tempered to achieve the exact Rockwell hardness — hard enough to hold an edge, flexible enough not to snap.') },
-    { n: t('step_5', 'number', '05'), title: t('step_5', 'title', 'Assembly & Finish'), text: t('step_5', 'text', 'Components are assembled, hinges set, and surfaces polished to a satin or mirror finish that resists corrosion.') },
-    { n: t('step_6', 'number', '06'), title: t('step_6', 'title', 'Quality Testing'),   text: t('step_6', 'text', 'Every instrument is tested individually — jaw alignment, cutting performance, and autoclave endurance. Only then does it earn our mark.') },
+    { n: step(1, 'number', '01'), title: step(1, 'title', 'Steel Selection'),     text: step(1, 'text', 'We source certified medical-grade stainless steel from approved European mills. Each batch is tested for composition and hardness.') },
+    { n: step(2, 'number', '02'), title: step(2, 'title', 'Die Forging'),       text: step(2, 'text', 'Steel blanks are heated to precise temperatures and drop-forged into shape, aligning grain structure for maximum strength.') },
+    { n: step(3, 'number', '03'), title: step(3, 'title', 'Grinding & Filing'), text: step(3, 'text', 'CNC and hand grinding bring each instrument to final dimensions. Skilled craftsmen remove micro-burrs machines can miss.') },
+    { n: step(4, 'number', '04'), title: step(4, 'title', 'Heat Treatment'),    text: step(4, 'text', 'Instruments are hardened and tempered to achieve the exact Rockwell hardness — hard enough to hold an edge, flexible enough not to snap.') },
+    { n: step(5, 'number', '05'), title: step(5, 'title', 'Assembly & Finish'), text: step(5, 'text', 'Components are assembled, hinges set, and surfaces polished to a satin or mirror finish that resists corrosion.') },
+    { n: step(6, 'number', '06'), title: step(6, 'title', 'Quality Testing'),   text: step(6, 'text', 'Every instrument is tested individually — jaw alignment, cutting performance, and autoclave endurance. Only then does it earn our mark.') },
   ];
 
   useEffect(() => {
@@ -73,7 +78,7 @@ export default function Craftsmanship() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80')}')` }}
+          style={{ backgroundImage: `url('${t('hero', 'image', '/uploads/library/instruments-rack-dark.webp')}')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
         <div className="container-editorial relative z-10 py-20">
@@ -114,7 +119,7 @@ export default function Craftsmanship() {
         <div className="container-editorial grid items-center gap-12 lg:grid-cols-2">
           <div className="clip-img overflow-hidden rounded-xl2">
             <img
-              src={t('workshop', 'image', 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=1200&auto=format&fit=crop&q=80')}
+              src={t('workshop', 'image', '/uploads/library/serrated-jaw-macro.webp')}
               alt="Surgical instrument manufacturing facility"
               loading="lazy"
               className="aspect-[4/3] w-full object-cover"

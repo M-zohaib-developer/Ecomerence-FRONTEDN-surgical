@@ -71,7 +71,7 @@ export default function Faq() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1667320389078-7fa6e59c6a26?w=1600&auto=format&fit=crop&q=80')}')` }}
+          style={{ backgroundImage: `url('${t('hero', 'image', '/uploads/library/scissors-sterile-pack.webp')}')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
         <div className="container-editorial relative z-10 py-20">

@@ -18,7 +18,8 @@ interface Testimonial {
 /**
  * Testimonials — surgeon quote cards with avatar initials, role, hospital.
  *
- * Reads `page='home'` testimonials_1..10 from CMS. Supports optional
+ * Reads `page='home'` testimonial_1..10 from CMS (shows the first 3 complete ones;
+ * hidden when there are none — no built-in placeholder quotes). Supports optional
  * `role` key per testimonial. 3-column grid on desktop, swipe carousel
  * on mobile (same Framer Motion slide animation preserved).
  */
@@ -44,17 +45,12 @@ export default function Testimonials() {
       rating:   5,
     });
   }
-  if (testimonials.length === 0) {
-    testimonials.push(
-      { quote: 'The balance and edge retention on these scissors is unmatched. After three years of daily use, they still perform like new.', name: 'Dr. Anna Klein',   role: 'General Surgeon', location: 'Charité, Berlin',     rating: 5 },
-      { quote: "We've equipped our entire OR with SurgiPro instruments. The consistency across the set makes training residents so much easier.",      name: 'Dr. Rahul Menon', role: 'Chief of Surgery', location: 'Kokilaben Hospital, Mumbai', rating: 5 },
-      { quote: 'Precision instruments at a fair price, and the lifetime warranty is honored without friction. Easy choice.', name: 'Dr. Julia Torres', role: 'Microsurgeon',     location: 'Hospital Clínic, Barcelona',  rating: 5 },
-    );
-  }
+  /* Only real, admin-entered testimonials — at most 3, skipping empty ones. */
+  const shown = testimonials.filter((x) => x.quote.trim() && x.name.trim()).slice(0, 3);
 
   const goTo = (idx: number, dir: number) => { setDirection(dir); setActive(idx); };
-  const prev = () => goTo((active - 1 + testimonials.length) % testimonials.length, -1);
-  const next = () => goTo((active + 1) % testimonials.length, 1);
+  const prev = () => goTo((active - 1 + shown.length) % shown.length, -1);
+  const next = () => goTo((active + 1) % shown.length, 1);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -63,17 +59,19 @@ export default function Testimonials() {
     const ctx = gsap.context(() => {
       gsap.from(heading.children, {
         opacity: 0, y: 32, duration: 0.85, stagger: 0.1, ease: 'power3.out',
-        scrollTrigger: { trigger: heading, start: 'top 88%' },
+        scrollTrigger: { trigger: heading, start: 'top 88%', once: true },
       });
     }, section);
     return () => ctx.revert();
-  }, [reduced]);
+  }, [reduced, shown.length]);
 
   const slideVariants = {
     enter:  (dir: number) => ({ x: dir > 0 ? 60 : -60, opacity: 0 }),
     center: { x: 0, opacity: 1 },
     exit:   (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
   };
+
+  if (shown.length === 0) return null;
 
   return (
     <section ref={sectionRef} className="bg-surface py-14 lg:py-20 overflow-hidden">
@@ -90,7 +88,7 @@ export default function Testimonials() {
 
         {/* Desktop 3-col */}
         <div className="mt-10 hidden md:grid grid-cols-3 gap-5">
-          {testimonials.slice(0, 3).map((item, i) => (
+          {shown.map((item, i) => (
             <TestimonialCard key={item.name + i} t={item} index={i} reduced={reduced} />
           ))}
         </div>
@@ -113,7 +111,7 @@ export default function Testimonials() {
                 initial="enter" animate="center" exit="exit"
                 transition={{ duration: 0.42, ease: EASE_OUT }}
               >
-                <TestimonialCard t={testimonials[active]} index={0} reduced={reduced} />
+                <TestimonialCard t={shown[Math.min(active, shown.length - 1)]} index={0} reduced={reduced} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -127,7 +125,7 @@ export default function Testimonials() {
               <ChevronLeft className="h-4 w-4" />
             </button>
             <div className="flex gap-2">
-              {testimonials.map((_, i) => (
+              {shown.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => goTo(i, i > active ? 1 : -1)}

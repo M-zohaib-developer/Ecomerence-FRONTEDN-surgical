@@ -13,31 +13,34 @@ import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
 import SearchOverlay from './SearchOverlay';
+import { useCatalog, categoryHref, collectionHref, menuNote, type CatalogCategory, type CatalogCollection } from '@/lib/useCatalog';
 
-/* ─── Mega-menu structure (categories/collections stay component-level
-       since they're navigation, not editable content) ─────────────────── */
-const SHOP_MENU = [
-  {
-    label: 'By Specialty',
-    items: [
-      { label: 'Scissors & Shears',  to: '/shop?category=Scissors+%26+Shears',  note: 'Dissecting & operating scissors' },
-      { label: 'Forceps & Clamps',   to: '/shop?category=Forceps+%26+Clamps',   note: 'Hemostatic & tissue forceps' },
-      { label: 'Retractors',         to: '/shop?category=Retractors',           note: 'Self-retaining & hand-held' },
-      { label: 'Scalpels & Blades',  to: '/shop?category=Scalpels+%26+Blades',  note: 'Handles & sterile blades' },
-      { label: 'Needle Holders',     to: '/shop?category=Needle+Holders',       note: 'Standard & tungsten-carbide' },
-      { label: 'Diagnostic Tools',   to: '/shop?category=Diagnostic+Tools',     note: 'Penlights & stethoscopes' },
-    ],
-  },
-  {
-    label: 'By Collection',
-    items: [
-      { label: 'General Surgery Set',   to: '/collections', note: 'Essential operating-room kit' },
-      { label: 'Orthopedic Collection', to: '/collections', note: 'Bone & joint instruments' },
-      { label: 'Microsurgery Kit',      to: '/collections', note: 'Ultra-fine precision tools' },
-      { label: 'Shop All',              to: '/shop',        note: 'The complete catalogue' },
-    ],
-  },
-];
+/* ─── Mega-menu: built from Admin → Categories / Collections, so every item
+       opens the shop filtered to exactly its products. The short line under
+       each item comes from menuNote() (lib/useCatalog), the same rule the
+       admin preview shows. */
+
+interface MenuItem { label: string; to: string; note: string }
+function buildMenu(categories: CatalogCategory[], collections: CatalogCollection[]) {
+  return [
+    {
+      label: 'By Specialty',
+      items: categories.map<MenuItem>((c) => ({
+        label: c.name, to: categoryHref(c), note: menuNote(c.slug, c.description),
+      })),
+    },
+    {
+      label: 'By Collection',
+      items: [
+        ...collections.map<MenuItem>((c) => ({
+          label: c.name, to: collectionHref(c), note: menuNote(c.slug, c.note),
+        })),
+        { label: 'All Collections', to: '/collections', note: 'Curated sets by discipline' },
+        { label: 'Shop All',        to: '/shop',        note: 'The complete catalogue' },
+      ],
+    },
+  ];
+}
 
 const NAV_LINKS = [
   { label: 'Shop All',      to: '/shop' },
@@ -48,7 +51,6 @@ const NAV_LINKS = [
 
 const MOBILE_LINKS = [
   { label: 'Home',           to: '/' },
-  { label: 'Shop All',       to: '/shop' },
   { label: 'Collections',    to: '/collections' },
   { label: 'Craftsmanship',  to: '/craftsmanship' },
   { label: 'About',          to: '/about' },
@@ -115,11 +117,13 @@ function CartBadge({ count }: { count: number }) {
 /* ─── Logo lockup ─────────────────────────────────────────────────── */
 function Logo({ onClick }: { onClick?: () => void }) {
   const { settings } = useStoreSettings();
+  const { theme } = useTheme();
   const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
   // Admin-uploaded logo takes priority; otherwise use the brand asset
+  // (light-lettering version on the dark theme so "Surgi" stays readable)
   const logoUrl = settings.storeLogo
     ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
-    : '/logo-full.png';
+    : theme === 'dark' ? '/logo-full-dark.png' : '/logo-full.png';
 
   return (
     <Link
@@ -131,7 +135,7 @@ function Logo({ onClick }: { onClick?: () => void }) {
       <img
         src={logoUrl}
         alt={settings.storeName}
-        className="h-9 w-auto max-w-[180px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+        className="h-8 sm:h-9 w-auto max-w-[132px] sm:max-w-[180px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
       />
     </Link>
   );
@@ -147,16 +151,20 @@ export default function Header() {
   const [megaOpen, setMegaOpen]       = useState(false);
   const [mobileOpen, setMobileOpen]   = useState(false);
   const [searchOpen, setSearchOpen]   = useState(false);
+  const [mobileShopOpen, setMobileShopOpen] = useState(true);
   const location = useLocation();
   const reduced  = useReducedMotion();
   const announcementRef = useRef<HTMLDivElement>(null);
+  const { categories, collections } = useCatalog();
+  const shopMenu = buildMenu(categories, collections);
+  const currentUrl = location.pathname + location.search;
 
-  /* Close everything on route change */
+  /* Close everything on route change (including ?category= changes on /shop) */
   useEffect(() => {
     setSearchOpen(false);
     setMegaOpen(false);
     setMobileOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   /* Lock body scroll + ESC to close when mobile nav is open */
   useEffect(() => {
@@ -202,8 +210,9 @@ export default function Header() {
           {/* Center: announcement (only slot on mobile) */}
           <div className="flex-1 md:flex-initial md:text-center overflow-hidden">
             <div ref={announcementRef} className="whitespace-nowrap tracking-wide font-medium">
-              {t('header', 'announcement',
-                'Free shipping on orders over $100  ·  CE & ISO 13485 certified instruments  ·  Lifetime warranty on all products')}
+              {/* Saved admin field: Global → Announcement Bar (announcement/text); header/announcement kept as fallback */}
+              {t('announcement', 'text', t('header', 'announcement',
+                'Free shipping on orders over $100  ·  CE & ISO 13485 certified instruments  ·  Lifetime warranty on all products'))}
             </div>
           </div>
           {/* Right: certs */}
@@ -227,14 +236,14 @@ export default function Header() {
         onMouseLeave={() => setMegaOpen(false)}
       >
         <div
-          className={`container-editorial grid items-center gap-6 transition-all duration-500 ease-premium ${
+          className={`container-editorial grid items-center gap-2 sm:gap-6 transition-all duration-500 ease-premium ${
             scrolled ? 'h-[70px]' : 'h-[88px]'
           }`}
           style={{ gridTemplateColumns: 'auto 1fr auto' }}
         >
 
           {/* ─── Left: Logo + Mobile hamburger ─── */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
             <button
               className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface-alt lg:hidden"
               onClick={() => setMobileOpen(true)}
@@ -255,6 +264,8 @@ export default function Header() {
                 megaOpen ? 'text-accent' : 'hover:text-accent'
               }`}
               onMouseEnter={() => setMegaOpen(true)}
+              onClick={() => setMegaOpen(true)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setMegaOpen(false); }}
               aria-expanded={megaOpen}
               aria-haspopup="true"
             >
@@ -338,7 +349,7 @@ export default function Header() {
               <div className="border-t border-line bg-surface shadow-lifted">
                 <div className="container-editorial grid gap-12 py-12" style={{ gridTemplateColumns: '1fr 1fr 360px' }}>
 
-                  {SHOP_MENU.map((group, gi) => (
+                  {shopMenu.map((group, gi) => (
                     <motion.div
                       key={group.label}
                       custom={gi}
@@ -347,7 +358,7 @@ export default function Header() {
                       animate="visible"
                     >
                       <p className="eyebrow-plain">{group.label}</p>
-                      <ul className="mt-6 space-y-4">
+                      <ul className="mt-6 space-y-3.5">
                         {group.items.map((item, ii) => (
                           <motion.li
                             key={item.label}
@@ -359,10 +370,11 @@ export default function Header() {
                             <Link
                               to={item.to}
                               onClick={() => setMegaOpen(false)}
+                              aria-current={currentUrl === item.to ? 'page' : undefined}
                               className="group/item flex items-start justify-between gap-3"
                             >
                               <div>
-                                <span className="font-display text-[18px] text-ink leading-tight transition group-hover/item:text-accent">
+                                <span className={`font-display text-[18px] leading-tight transition group-hover/item:text-accent ${currentUrl === item.to ? 'text-accent' : 'text-ink'}`}>
                                   {item.label}
                                 </span>
                                 <span className="block text-[12.5px] text-muted mt-0.5">
@@ -385,12 +397,12 @@ export default function Header() {
                     animate="visible"
                   >
                     <Link
-                      to="/collections"
+                      to={t('megaMenu', 'featuredLink', collections[0] ? collectionHref(collections[0]) : '/collections')}
                       onClick={() => setMegaOpen(false)}
                       className="group relative block overflow-hidden rounded-xl2 h-full min-h-[260px] surgical-img-adjust"
                     >
                       <img
-                        src={t('megaMenu', 'featuredImage', 'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=800&auto=format&fit=crop&q=80')}
+                        src={t('megaMenu', 'featuredImage', '/uploads/library/forceps-handover-gloves.webp')}
                         alt={t('megaMenu', 'featuredAlt', 'Featured collection')}
                         className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
                         loading="lazy"
@@ -469,10 +481,55 @@ export default function Header() {
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-6">
+                {/* Shop — specialties + collections, same targets as the desktop mega menu */}
+                <motion.div custom={0} variants={mobileLinkVariants} initial="hidden" animate="visible" className="border-b border-line">
+                  <div className="flex items-center justify-between">
+                    <Link
+                      to="/shop"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 py-4 font-display text-[24px] text-ink hover:text-accent transition-colors"
+                    >
+                      Shop All
+                    </Link>
+                    <button
+                      onClick={() => setMobileShopOpen((o) => !o)}
+                      className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-surface-alt"
+                      aria-expanded={mobileShopOpen}
+                      aria-label={mobileShopOpen ? 'Hide shop categories' : 'Show shop categories'}
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${mobileShopOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                  {mobileShopOpen && (
+                    <div className="pb-5">
+                      {shopMenu.map((group) => (
+                        <div key={group.label} className="mt-2 first:mt-0">
+                          <p className="eyebrow-plain mb-1.5">{group.label}</p>
+                          <ul className="grid grid-cols-1 gap-0.5">
+                            {group.items.filter((i) => i.to !== '/shop').map((item) => (
+                              <li key={item.label}>
+                                <Link
+                                  to={item.to}
+                                  onClick={() => setMobileOpen(false)}
+                                  aria-current={currentUrl === item.to ? 'page' : undefined}
+                                  className={`flex items-center justify-between rounded-md px-2 py-2.5 text-[15px] transition-colors hover:bg-surface-alt hover:text-accent ${currentUrl === item.to ? 'text-accent font-medium' : 'text-ink'}`}
+                                >
+                                  {item.label}
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-subtle" />
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+
                 {MOBILE_LINKS.map((item, i) => (
                   <motion.div
                     key={item.label}
-                    custom={i}
+                    custom={i + 1}
                     variants={mobileLinkVariants}
                     initial="hidden"
                     animate="visible"

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { CartLine, Product } from '@/lib/types';
 import { useStoreSettings } from './StoreSettingsContext';
+import { isSoldOut } from '@/lib/stock';
 
 interface CartContextValue {
   lines: CartLine[];
@@ -12,7 +13,8 @@ interface CartContextValue {
   loading: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addToCart: (product: Product, variant?: string | null, qty?: number) => Promise<void>;
+  /** Resolves true when added, false when it waits for sign-in; rejects on errors (e.g. sold out). */
+  addToCart: (product: Product, variant?: string | null, qty?: number) => Promise<boolean>;
   updateQuantity: (lineId: string, qty: number) => Promise<void>;
   removeLine: (lineId: string) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -77,31 +79,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { load(); }, [load]);
 
+  /* Errors (e.g. sold out, not enough stock) are re-thrown so the caller can tell the shopper. */
   const doAdd = useCallback(
     async (product: Product, variant: string | null = null, qty = 1) => {
-      try {
-        const data = await api.post<any[]>('/cart', {
-          productId: product.id,
-          variant,
-          quantity: qty,
-        });
-        setLines(mapLines(data));
-        setIsOpen(true);
-      } catch {}
+      const data = await api.post<any[]>('/cart', {
+        productId: product.id,
+        variant,
+        quantity: qty,
+      });
+      setLines(mapLines(data));
+      setIsOpen(true);
     },
     []
   );
 
   const addToCart = useCallback(
     async (product: Product, variant: string | null = null, qty = 1) => {
+      if (isSoldOut(product)) throw new Error(`${product.name} is sold out`);
       const token = localStorage.getItem('auth-token');
       if (loginRequired && !token) {
         pendingAdd.current = { product, variant, qty };
         setLoginModalMessage('Please sign in to add items to your cart');
         setLoginModalOpen(true);
-        return;
+        return false;
       }
       await doAdd(product, variant, qty);
+      return true;
     },
     [loginRequired, doAdd]
   );
@@ -111,7 +114,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (pendingAdd.current) {
       const { product, variant, qty } = pendingAdd.current;
       pendingAdd.current = null;
-      doAdd(product, variant, qty);
+      doAdd(product, variant, qty).catch(() => {});
     }
   }, [doAdd]);
 
@@ -142,7 +145,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         const data = await api.put<any[]>(`/cart/${lineId}`, { quantity: qty });
         setLines(mapLines(data));
-      } catch {}
+      } catch {
+        // e.g. more than in stock: reload the saved cart so the quantity snaps back
+        try { setLines(mapLines(await api.get<any[]>('/cart'))); } catch {}
+      }
     },
     []
   );

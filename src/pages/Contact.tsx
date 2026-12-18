@@ -77,7 +77,7 @@ export default function Contact() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1584515933487-779824d29309?w=1600&auto=format&fit=crop&q=80')}')` }}
+          style={{ backgroundImage: `url('${t('hero', 'image', '/uploads/library/theatre-white.webp')}')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
         <div className="container-editorial relative z-10 py-20">
@@ -188,13 +188,13 @@ export default function Contact() {
           {/* Map placeholder */}
           <div className="overflow-hidden rounded-xl2 bg-surface-alt aspect-[4/3] relative">
             <img
-              src={t('info', 'mapImage', 'https://images.unsplash.com/photo-1551190822-a9ce113ac100?w=900&auto=format&fit=crop&q=80')}
+              src={t('info', 'mapImage', '/uploads/library/theatre-teal.webp')}
               alt="Facility location"
               loading="lazy"
               className="h-full w-full object-cover opacity-80"
             />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="bg-white/90 backdrop-blur rounded-full px-5 py-2.5 text-sm font-medium text-ink shadow-soft">
+              <div className="bg-surface/90 backdrop-blur rounded-full px-5 py-2.5 text-sm font-medium text-ink shadow-soft">
                 {t('info', 'mapLabel', 'Sialkot, Pakistan')}
               </div>
             </div>

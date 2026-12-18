@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminApi } from '@/lib/adminApi';
 import { PageHeader, Btn, Loading, ErrorBox, Empty, ConfirmDialog } from './components';
+import FeaturedCollectionsEditor from './FeaturedCollectionsEditor';
+import { FEATURED_KEY, parseFeaturedConfig, toEditable, fromEditable, validateFeaturedConfig, type EditableConfig } from '@/lib/featuredCollections';
 
 interface Category { id: string; name: string }
 interface Collection { id: string; name: string }
@@ -26,10 +28,23 @@ const SECTION_TYPES = [
   { value: 'process', label: 'Our Process' },
   { value: 'testimonials', label: 'Testimonials' },
   { value: 'gallery', label: 'Lifestyle Gallery' },
-  { value: 'image_scroller', label: 'Image Scroller (Left-Right)' },
   { value: 'promises', label: 'Promises Bar' },
   { value: 'newsletter', label: 'Newsletter' },
+  { value: 'custom', label: 'Custom Block (e.g. Featured Collections)' },
 ];
+
+/* Mirrors pages/Home.tsx: which rows the homepage actually renders. */
+const RENDERED_TYPES = new Set(['hero', 'trusted_by', 'craft_story', 'testimonials', 'newsletter']);
+const PRODUCT_TYPES  = new Set(['featured', 'category_products', 'collection']);
+const isGrid = (s: SectionRow) => { try { return !!JSON.parse(s.config || '{}')?.showCategoryGrid; } catch { return false; } };
+function homepageNote(s: SectionRow, firstProductId: string | undefined): string {
+  if (RENDERED_TYPES.has(s.type)) return '';
+  if (s.type === 'custom') return s.sectionKey === FEATURED_KEY ? '' : 'The homepage has no component for this custom block.';
+  if (s.type === 'category_products' && isGrid(s)) return '';
+  if (PRODUCT_TYPES.has(s.type)) return s.id === firstProductId ? '' : 'Only the first enabled product section appears (as the Bestselling carousel).';
+  if (s.type === 'promises') return 'Its text (Website Content → Our Promises) appears inside Our Quality; this row itself is not displayed.';
+  return 'This block is no longer on the homepage.';
+}
 
 export default function HomepageSections() {
   const [items, setItems] = useState<SectionRow[]>([]);
@@ -132,7 +147,9 @@ export default function HomepageSections() {
 
       {error ? <ErrorBox message={error} onRetry={load} /> : loading ? <Loading /> : items.length === 0 ? <Empty message="No sections configured" /> : (
         <div className="space-y-2">
-          {items.map((s, i) => (
+          {items.map((s, i) => {
+            const note = homepageNote(s, items.find((x) => x.enabled && PRODUCT_TYPES.has(x.type) && !isGrid(x))?.id);
+            return (
             <div
               key={s.id}
               className={`flex items-center gap-3 rounded-xl border bg-white px-4 py-3 transition ${
@@ -145,13 +162,17 @@ export default function HomepageSections() {
                 <div className="flex items-center gap-2">
                   <p className="font-medium text-gray-900 text-sm truncate">{s.title}</p>
                   <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-mono text-gray-500 uppercase">{s.type}</span>
+                  {note && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200" title={note}>Not shown on site</span>}
                 </div>
+                {note && <p className="mt-0.5 text-[11px] text-amber-700/80">{note}</p>}
                 <p className="text-xs text-gray-500 mt-0.5">
                   {s.category ? `Category: ${s.category.name}` : ''}
                   {s.collection ? `Collection: ${s.collection.name}` : ''}
                   {s.filterBadge ? `Badge: ${s.filterBadge}` : ''}
                   {s.filterFeatured ? 'Featured products' : ''}
-                  {!s.category && !s.collection && !s.filterBadge && !s.filterFeatured ? `Key: ${s.sectionKey}` : ''}
+                  {s.sectionKey === FEATURED_KEY
+                    ? `${parseFeaturedConfig(s.config).cards.length} collection card(s)`
+                    : !s.category && !s.collection && !s.filterBadge && !s.filterFeatured ? `Key: ${s.sectionKey}` : ''}
                 </p>
               </div>
 
@@ -173,7 +194,8 @@ export default function HomepageSections() {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -204,14 +226,28 @@ function SectionForm({ item, categories, collections, saving, onSave, onCancel }
   });
 
   const set = (key: string, val: string | boolean) => setForm((f) => ({ ...f, [key]: val }));
+  const isFeatured = form.sectionKey.trim() === FEATURED_KEY;
+  const lockKey    = item?.sectionKey === FEATURED_KEY;   // the homepage finds this block by its key
+  const [featured, setFeatured] = useState<EditableConfig>(() => toEditable(parseFeaturedConfig(item?.config ?? null)));
+  const [formError, setFormError] = useState('');
+  const isProducts = ['category_products', 'featured', 'collection'].includes(form.type);
   const needsCategory = form.type === 'category_products';
   const needsCollection = form.type === 'collection';
   const needsBadge = form.type === 'featured';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
+    let config: string | undefined;
+    if (isFeatured) {
+      const problem = validateFeaturedConfig(featured);
+      if (problem) { setFormError(problem); return; }
+      config = JSON.stringify(fromEditable(featured));
+    }
     onSave({
       ...form,
+      sectionKey: form.sectionKey.trim(),
+      ...(isFeatured ? { type: 'custom', config } : {}),
       categoryId: form.categoryId || null,
       collectionId: form.collectionId || null,
       filterBadge: form.filterBadge || null,
@@ -225,11 +261,15 @@ function SectionForm({ item, categories, collections, saving, onSave, onCancel }
       <PageHeader title={item ? `Edit: ${item.title}` : 'New Section'}>
         <Btn variant="ghost" onClick={onCancel}>← Back</Btn>
       </PageHeader>
-      <form onSubmit={handleSubmit} className="max-w-lg space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+      <form onSubmit={handleSubmit} className={`${isFeatured ? 'max-w-2xl' : 'max-w-lg'} space-y-4 rounded-xl border border-gray-200 bg-white p-6`}>
         <div>
           <label className="block text-sm font-medium text-gray-700">Section Key *</label>
           <input value={form.sectionKey} onChange={(e) => set('sectionKey', e.target.value)} required placeholder="e.g. bestsellers"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+            readOnly={lockKey}
+            className={`mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none ${lockKey ? 'bg-gray-50 text-gray-500' : ''}`} />
+          {!item && (
+            <p className="mt-1 text-xs text-gray-500">Use <code className="font-mono">{FEATURED_KEY}</code> to create the Featured Surgical Collections block.</p>
+          )}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700">Title *</label>
@@ -238,8 +278,8 @@ function SectionForm({ item, categories, collections, saving, onSave, onCancel }
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700">Type</label>
-          <select value={form.type} onChange={(e) => set('type', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+          <select value={isFeatured ? 'custom' : form.type} onChange={(e) => set('type', e.target.value)} disabled={isFeatured}
+            className="mt-1 disabled:bg-gray-50 disabled:text-gray-500 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
             {SECTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </div>
@@ -276,12 +316,15 @@ function SectionForm({ item, categories, collections, saving, onSave, onCancel }
             </label>
           </>
         )}
+        {isFeatured && <FeaturedCollectionsEditor value={featured} onChange={setFeatured} />}
         <div className="grid gap-4 sm:grid-cols-2">
+          {isProducts && !isFeatured && (
           <div>
             <label className="block text-sm font-medium text-gray-700">Max Products</label>
             <input type="number" value={form.maxProducts} onChange={(e) => set('maxProducts', e.target.value)}
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
           </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700">Sort Order</label>
             <input type="number" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)}
@@ -292,6 +335,7 @@ function SectionForm({ item, categories, collections, saving, onSave, onCancel }
           <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} className="rounded border-gray-300 text-indigo-600" />
           Enabled (visible on homepage)
         </label>
+        {formError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
         <div className="flex gap-3 pt-2">
           <Btn type="submit" disabled={saving}>{saving ? 'Saving…' : item ? 'Update' : 'Create'}</Btn>
           <Btn variant="secondary" onClick={onCancel}>Cancel</Btn>

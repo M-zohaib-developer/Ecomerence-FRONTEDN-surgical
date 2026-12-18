@@ -15,17 +15,17 @@ export default function About() {
     {
       title: t('pillar_1', 'title', 'Medical-Grade Steel'),
       text:  t('pillar_1', 'text', 'Every instrument is forged from certified AISI 420 German stainless steel for superior hardness and corrosion resistance.'),
-      img:   t('pillar_1', 'image', 'https://images.unsplash.com/photo-1583912267550-d6c2b51d0bb0?w=1000&auto=format&fit=crop&q=80'),
+      img:   t('pillar_1', 'image', '/uploads/library/scalpel-handle-white.webp'),
     },
     {
       title: t('pillar_2', 'title', 'Precision Crafted'),
       text:  t('pillar_2', 'text', 'A team of skilled craftsmen forges, grinds, and finishes every instrument in our facility.'),
-      img:   t('pillar_2', 'image', 'https://images.unsplash.com/photo-1578496781985-452d4a934d50?w=1000&auto=format&fit=crop&q=80'),
+      img:   t('pillar_2', 'image', '/uploads/library/forceps-tray-gauze.webp'),
     },
     {
       title: t('pillar_3', 'title', 'Built to Last'),
       text:  t('pillar_3', 'text', 'Rigorous quality testing and lifetime warranty — because surgical instruments must never fail.'),
-      img:   t('pillar_3', 'image', 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=1000&auto=format&fit=crop&q=80'),
+      img:   t('pillar_3', 'image', '/uploads/library/gloves-donning.webp'),
     },
   ];
 
@@ -78,7 +78,7 @@ export default function About() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('hero', 'image', 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80')}')` }}
+          style={{ backgroundImage: `url('${t('hero', 'image', '/uploads/library/theatre-modern.webp')}')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
         <div className="container-editorial relative z-10 py-20">

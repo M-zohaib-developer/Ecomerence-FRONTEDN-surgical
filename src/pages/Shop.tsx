@@ -6,9 +6,10 @@ import { gsap } from '@/lib/gsap';
 import { useProducts } from '@/lib/useProducts';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
-import { api } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
 import type { Product } from '@/lib/types';
+import { isSoldOut, soldOutLast } from '@/lib/stock';
+import { useCatalog, matchesTerm } from '@/lib/useCatalog';
 
 const SORTS = [
   { value: 'featured',   label: 'Featured' },
@@ -30,21 +31,32 @@ export default function Shop() {
   const { products, loading, error } = useProducts();
   const [params, setParams]          = useSearchParams();
   const reduced                      = useReducedMotion();
-  const [categories, setCategories]  = useState<string[]>(['All']);
+  const { categories, collections }  = useCatalog();
 
-  const category  = params.get('category') ?? 'All';
-  const sort      = params.get('sort')     ?? 'featured';
-  const maxPrice  = Number(params.get('max') ?? 1600);
+  /* URL terms accept a slug (header links) or a name (older links). */
+  const categoryTerm   = params.get('category') ?? '';
+  const collectionTerm = params.get('collection') ?? '';
+  const inStockOnly    = params.get('stock') === 'in';
+  const sort           = params.get('sort') ?? 'featured';
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const heroRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    api.get<{ id: string; name: string }[]>('/categories')
-      .then((cats) => setCategories(['All', ...cats.map((c) => c.name)]))
-      .catch(() => {});
-  }, []);
+  const activeCategory   = categoryTerm ? categories.find((c) => matchesTerm(categoryTerm, c)) : undefined;
+  const activeCollection = collectionTerm ? collections.find((c) => matchesTerm(collectionTerm, c)) : undefined;
+  /* Display names; an unknown term still filters by name, so a stale link shows "no match" rather than everything. */
+  const categoryName   = activeCategory?.name ?? (categoryTerm || null);
+  const collectionName = activeCollection?.name ?? (collectionTerm || null);
+
+  /* Price range follows the catalogue instead of a fixed $1,600. */
+  const priceCap = useMemo(() => {
+    const top = products.reduce((m, p) => Math.max(m, p.price), 0);
+    return Math.max(50, Math.ceil(top / 50) * 50);
+  }, [products]);
+  const maxParam = Number(params.get('max'));
+  const maxPrice = maxParam > 0 ? Math.min(maxParam, priceCap) : priceCap;
+  const priceFiltered = maxPrice < priceCap;
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -53,15 +65,31 @@ export default function Shop() {
     setParams(next, { replace: true });
   };
 
+  /* Counts per facet, within the other active filters. */
+  const counts = useMemo(() => {
+    const cat: Record<string, number> = {};
+    const col: Record<string, number> = {};
+    for (const p of products) {
+      if (!collectionName || same(p.collection, collectionName)) cat[p.category] = (cat[p.category] ?? 0) + 1;
+      if (p.collection && (!categoryName || same(p.category, categoryName))) col[p.collection] = (col[p.collection] ?? 0) + 1;
+    }
+    return { cat, col };
+  }, [products, categoryName, collectionName]);
+
   const filtered = useMemo(() => {
     let list: Product[] = products;
-    if (category !== 'All') list = list.filter((p) => p.category === category);
+    if (categoryName)   list = list.filter((p) => same(p.category, categoryName));
+    if (collectionName) list = list.filter((p) => same(p.collection, collectionName));
+    if (inStockOnly)    list = list.filter((p) => !isSoldOut(p));
     list = list.filter((p) => p.price <= maxPrice);
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price);
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
     if (sort === 'rating')     list = [...list].sort((a, b) => b.rating - a.rating);
-    return list;
-  }, [products, category, sort, maxPrice]);
+    return soldOutLast(list);   // available instruments first, in every sort
+  }, [products, categoryName, collectionName, inStockOnly, sort, maxPrice]);
+
+  const activeFilterCount =
+    (categoryName ? 1 : 0) + (collectionName ? 1 : 0) + (inStockOnly ? 1 : 0) + (priceFiltered ? 1 : 0);
 
   /* Hero entrance */
   useEffect(() => {
@@ -94,28 +122,37 @@ export default function Shop() {
   const filterPanel = (
     <div className="space-y-8">
       {/* Category */}
+      <FacetList
+        title="Specialty"
+        allLabel="All specialties"
+        items={categories.map((c) => ({ key: c.slug, label: c.name, count: counts.cat[c.name] ?? 0 }))}
+        activeKey={activeCategory?.slug ?? (categoryTerm || null)}
+        onSelect={(k) => update('category', k ?? '')}
+      />
+
+      {/* Collection */}
+      {collections.length > 0 && (
+        <FacetList
+          title="Collection"
+          allLabel="All collections"
+          items={collections.map((c) => ({ key: c.slug, label: c.name, count: counts.col[c.name] ?? 0 }))}
+          activeKey={activeCollection?.slug ?? (collectionTerm || null)}
+          onSelect={(k) => update('collection', k ?? '')}
+        />
+      )}
+
+      {/* Availability */}
       <div>
-        <p className="eyebrow-plain">Specialty</p>
-        <ul className="mt-4 space-y-2">
-          {categories.map((c) => {
-            const isActive = category === c;
-            return (
-              <li key={c}>
-                <button
-                  onClick={() => update('category', c)}
-                  className={`group flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
-                    isActive
-                      ? 'font-semibold text-accent bg-accent/5'
-                      : 'text-muted hover:text-ink hover:bg-surface-alt'
-                  }`}
-                >
-                  <span>{c}</span>
-                  {isActive && <ChevronRight className="h-3 w-3 shrink-0" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <p className="eyebrow-plain">Availability</p>
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-surface-alt hover:text-ink">
+          <span>In stock only</span>
+          <input
+            type="checkbox"
+            checked={inStockOnly}
+            onChange={(e) => update('stock', e.target.checked ? 'in' : '')}
+            className="h-4 w-4 accent-accent"
+          />
+        </label>
       </div>
 
       {/* Max price */}
@@ -124,26 +161,26 @@ export default function Shop() {
         <div className="mt-4">
           <div className="flex items-baseline justify-between">
             <span className="font-display text-[18px] font-semibold text-ink">${maxPrice}</span>
-            <span className="font-mono text-[10px] uppercase tracking-widest2 text-subtle">max</span>
+            <span className="font-mono text-[10px] uppercase tracking-widest2 text-muted">max</span>
           </div>
           <input
             type="range"
-            min={80}
-            max={1600}
-            step={20}
+            min={10}
+            max={priceCap}
+            step={5}
             value={maxPrice}
-            onChange={(e) => update('max', e.target.value)}
+            onChange={(e) => update('max', Number(e.target.value) >= priceCap ? '' : e.target.value)}
             className="mt-2.5 w-full accent-accent"
             aria-label="Maximum price"
           />
-          <div className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-widest2 text-subtle">
-            <span>$80</span><span>$1,600</span>
+          <div className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-widest2 text-muted">
+            <span>$10</span><span>${priceCap.toLocaleString()}</span>
           </div>
         </div>
       </div>
 
       {/* Clear */}
-      {(category !== 'All' || maxPrice < 1600) && (
+      {activeFilterCount > 0 && (
         <button
           onClick={() => setParams(new URLSearchParams(), { replace: true })}
           className="w-full rounded-full border border-line-strong py-2 text-[12px] font-medium text-ink transition hover:border-primary hover:bg-surface-alt"
@@ -154,8 +191,13 @@ export default function Shop() {
     </div>
   );
 
-  const categoryBg = t('hero', 'image',
-    'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?w=1600&auto=format&fit=crop&q=80');
+  /* Hero follows the selection: collection image, then category image (both set in Admin), then the shop hero. */
+  const heroBg = activeCollection?.image || activeCategory?.image ||
+    t('hero', 'image', '/uploads/library/forceps-sterile-packs.webp');
+  const heroTitle = collectionName ?? categoryName ?? 'All Instruments';
+  const heroNote  = activeCollection?.note || activeCategory?.description ||
+    t('hero', 'subtitle', 'precision-crafted from medical-grade stainless steel · ISO 13485 certified.');
+  const available = filtered.filter((p) => !isSoldOut(p)).length;
 
   return (
     <>
@@ -168,7 +210,7 @@ export default function Shop() {
         {/* Background image */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat surgical-img-adjust"
-          style={{ backgroundImage: `url('${categoryBg}')` }}
+          style={{ backgroundImage: `url('${heroBg}')` }}
           aria-hidden
         />
         {/* Gradient overlay — theme-aware */}
@@ -187,10 +229,16 @@ export default function Shop() {
             <Link to="/" className="hover:text-white transition-colors">Home</Link>
             <ChevronRight className="h-3 w-3" />
             <Link to="/shop" className="hover:text-white transition-colors">Shop</Link>
-            {category !== 'All' && (
+            {collectionName && (
               <>
                 <ChevronRight className="h-3 w-3" />
-                <span className="text-accent">{category}</span>
+                <span className={categoryName ? '' : 'text-accent'}>{collectionName}</span>
+              </>
+            )}
+            {categoryName && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-accent">{categoryName}</span>
               </>
             )}
           </nav>
@@ -200,13 +248,18 @@ export default function Shop() {
               {t('hero', 'eyebrow', 'The Catalogue')}
             </p>
             <h1 className="hero-line mt-4 font-display font-medium leading-[0.98] tracking-tightest text-white text-[44px] sm:text-[56px] md:text-[66px]">
-              {category === 'All' ? 'All Instruments' : category}
+              {heroTitle}
             </h1>
             <p className="hero-line mt-4 max-w-md text-[14px] leading-relaxed text-white/70 md:text-[15px]">
-              {loading
-                ? 'Loading catalogue…'
-                : `${filtered.length} instrument${filtered.length === 1 ? '' : 's'} · precision-crafted from medical-grade stainless steel · ISO 13485 certified.`}
+              {loading ? 'Loading catalogue…' : heroNote}
             </p>
+            {!loading && (
+              <p className="hero-line mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest2 text-white/60">
+                <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--rgb-accent))]" aria-hidden />
+                {filtered.length} instrument{filtered.length === 1 ? '' : 's'}
+                {available < filtered.length && <span className="text-white/45">· {available} in stock</span>}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -229,31 +282,19 @@ export default function Shop() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition hover:bg-surface-alt lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-                {(category !== 'All' || maxPrice < 1600) && (
-                  <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-white">
-                    {(category !== 'All' ? 1 : 0) + (maxPrice < 1600 ? 1 : 0)}
+                {activeFilterCount > 0 && (
+                  <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-on-accent">
+                    {activeFilterCount}
                   </span>
                 )}
               </button>
 
               {/* Active filter chips (desktop, inline) */}
               <div className="hidden lg:flex items-center gap-1.5 flex-wrap">
-                {category !== 'All' && (
-                  <button
-                    onClick={() => update('category', 'All')}
-                    className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11.5px] font-medium text-accent hover:bg-accent/20 transition-colors"
-                  >
-                    {category} <X className="h-3 w-3" />
-                  </button>
-                )}
-                {maxPrice < 1600 && (
-                  <button
-                    onClick={() => update('max', '1600')}
-                    className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11.5px] font-medium text-accent hover:bg-accent/20 transition-colors"
-                  >
-                    ≤${maxPrice} <X className="h-3 w-3" />
-                  </button>
-                )}
+                {categoryName && <Chip label={categoryName} onClear={() => update('category', '')} />}
+                {collectionName && <Chip label={collectionName} onClear={() => update('collection', '')} />}
+                {inStockOnly && <Chip label="In stock" onClear={() => update('stock', '')} />}
+                {priceFiltered && <Chip label={`≤$${maxPrice}`} onClear={() => update('max', '')} />}
               </div>
 
               <div className="flex items-center gap-1.5 text-[13px] text-muted ml-auto">
@@ -302,7 +343,7 @@ export default function Shop() {
               >
                 <p className="font-display text-[26px] font-medium text-ink">No instruments match</p>
                 <p className="mt-3 max-w-md mx-auto text-[14px] text-muted leading-relaxed">
-                  Try widening your price range or choosing another specialty.
+                  Try widening your price range, including sold-out instruments, or choosing another specialty.
                 </p>
                 <button
                   onClick={() => setParams(new URLSearchParams(), { replace: true })}
@@ -367,5 +408,62 @@ export default function Shop() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+const same = (a: string | null, b: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/* ─── Sidebar facet list (specialty / collection) ─── */
+function FacetList({
+  title, allLabel, items, activeKey, onSelect,
+}: {
+  title: string;
+  allLabel: string;
+  items: { key: string; label: string; count: number }[];
+  activeKey: string | null;
+  onSelect: (key: string | null) => void;
+}) {
+  const row = (key: string | null, label: string, count: number | null) => {
+    const isActive = key === null ? !activeKey : activeKey === key;
+    return (
+      <li key={key ?? '__all'}>
+        <button
+          onClick={() => onSelect(key)}
+          aria-pressed={isActive}
+          className={`group flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+            isActive ? 'font-semibold text-accent bg-accent/5' : 'text-muted hover:text-ink hover:bg-surface-alt'
+          }`}
+        >
+          <span>{label}</span>
+          <span className="flex items-center gap-1.5">
+            {count !== null && (
+              <span className={`font-mono text-[10.5px] tabular-nums ${isActive ? 'text-accent' : 'text-muted'}`}>{count}</span>
+            )}
+            {isActive && <ChevronRight className="h-3 w-3 shrink-0" />}
+          </span>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <div>
+      <p className="eyebrow-plain">{title}</p>
+      <ul className="mt-4 space-y-1">
+        {row(null, allLabel, null)}
+        {items.map((i) => row(i.key, i.label, i.count))}
+      </ul>
+    </div>
+  );
+}
+
+function Chip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <button
+      onClick={onClear}
+      className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11.5px] font-medium text-accent hover:bg-accent/20 transition-colors"
+      aria-label={`Remove filter ${label}`}
+    >
+      {label} <X className="h-3 w-3" />
+    </button>
   );
 }

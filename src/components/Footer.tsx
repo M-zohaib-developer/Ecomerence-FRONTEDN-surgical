@@ -9,20 +9,11 @@ import { api } from '@/lib/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useContent } from '@/lib/useContent';
 import { useStoreSettings } from '@/contexts/StoreSettingsContext';
+import { useCatalog, categoryHref } from '@/lib/useCatalog';
 
 /* ── Nav structure (component-level — stable nav, not editable copy) ── */
+/* The Shop column is built from Admin → Categories (see Footer below). */
 const COLUMNS = [
-  {
-    title: 'Shop',
-    links: [
-      { label: 'All Instruments',   to: '/shop' },
-      { label: 'Scissors & Shears', to: '/shop?category=Scissors+%26+Shears' },
-      { label: 'Forceps & Clamps',  to: '/shop?category=Forceps+%26+Clamps' },
-      { label: 'Retractors',        to: '/shop?category=Retractors' },
-      { label: 'Needle Holders',    to: '/shop?category=Needle+Holders' },
-      { label: 'Collections',       to: '/collections' },
-    ],
-  },
   {
     title: 'Company',
     links: [
@@ -58,6 +49,18 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 /* ═════════════════════════════════════════════════════════════════ */
 export default function Footer() {
+  const { categories } = useCatalog();
+  const columns = [
+    {
+      title: 'Shop',
+      links: [
+        { label: 'All Instruments', to: '/shop' },
+        ...categories.slice(0, 5).map((c) => ({ label: c.name, to: categoryHref(c) })),
+        { label: 'Collections',     to: '/collections' },
+      ],
+    },
+    ...COLUMNS,
+  ];
   const { t }                   = useContent('global');
   const { settings }            = useStoreSettings();
   const [email, setEmail]       = useState('');
@@ -105,7 +108,7 @@ export default function Footer() {
                 const API_HOST = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace('/api', '');
                 const logoUrl = settings.storeLogo
                   ? (settings.storeLogo.startsWith('http') ? settings.storeLogo : `${API_HOST}${settings.storeLogo}`)
-                  : '/logo-full.png';
+                  : '/logo-full-dark.png'; // footer is always dark
                 return (
                   <img
                     src={logoUrl}
@@ -156,7 +159,7 @@ export default function Footer() {
           </div>
 
           {/* ── Nav columns ── */}
-          {COLUMNS.map((col) => (
+          {columns.map((col) => (
             <nav key={col.title} aria-label={col.title} className="lg:col-span-2">
               <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest2 text-accent mb-5">
                 {col.title}

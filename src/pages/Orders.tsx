@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Package } from 'lucide-react';
+import { Package, Truck } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 import { gsap } from '@/lib/gsap';
@@ -10,25 +10,42 @@ import { useAuth } from '@/contexts/AuthContext';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
+// MySQL DECIMAL columns arrive as strings ("0.00"), so money fields are number | string
+// and always go through Number() before maths or comparisons.
+type Money = number | string;
+
 interface OrderItem {
   id: string;
   productName: string;
-  unitPrice: number;
+  unitPrice: Money;
   quantity: number;
   variant: string | null;
+}
+
+interface StatusEvent {
+  status: string;
+  createdAt: string;
 }
 
 interface OrderRow {
   id: string;
   email: string;
   fullName: string;
-  subtotal: number;
-  shipping: number;
-  total: number;
+  subtotal: Money;
+  shipping: Money;
+  total: Money;
   status: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  trackingNumber?: string | null;
+  trackingCarrier?: string | null;
   createdAt: string;
   items?: OrderItem[];
+  statusEvents?: StatusEvent[];
 }
+
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function Orders() {
   const [orders, setOrders]   = useState<OrderRow[]>([]);
@@ -128,9 +145,7 @@ export default function Orders() {
                     #{o.id.slice(0, 8).toUpperCase()}
                   </span>
                   <span className="text-muted">
-                    {new Date(o.createdAt).toLocaleDateString('en-GB', {
-                      day: 'numeric', month: 'long', year: 'numeric',
-                    })}
+                    {fmtDate(o.createdAt)}
                   </span>
                   <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-white">
                     {o.status}
@@ -144,17 +159,48 @@ export default function Orders() {
                         {item.quantity} × {item.productName}
                         {item.variant ? ` — ${item.variant}` : ''}
                       </span>
-                      <span>{formatPrice(item.unitPrice * item.quantity)}</span>
+                      <span>{formatPrice(Number(item.unitPrice) * item.quantity)}</span>
                     </p>
                   ))}
                   <p className="flex justify-between border-t border-line pt-3 font-medium text-ink">
                     <span>
                       Total (incl.{' '}
-                      {o.shipping === 0 ? 'free' : formatPrice(o.shipping)} shipping)
+                      {Number(o.shipping) === 0 ? 'free' : formatPrice(Number(o.shipping))} shipping)
                     </span>
-                    <span className="font-display text-lg">{formatPrice(o.total)}</span>
+                    <span className="font-display text-lg">{formatPrice(Number(o.total))}</span>
+                  </p>
+                  <p className="text-xs text-muted">
+                    {o.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Cash on Delivery'}
+                    {' · '}
+                    <span className="capitalize">{o.paymentStatus ?? 'unpaid'}</span>
                   </p>
                 </div>
+
+                {(o.trackingNumber || (o.statusEvents?.length ?? 0) > 0) && (
+                  <div className="space-y-3 border-t border-line px-6 py-4 text-sm">
+                    {o.trackingNumber && (
+                      <p className="flex items-center gap-2 text-ink">
+                        <Truck className="h-4 w-4 text-accent" strokeWidth={1.6} />
+                        <span>
+                          Tracking: <span className="font-medium">{o.trackingNumber}</span>
+                          {o.trackingCarrier ? ` (${o.trackingCarrier})` : ''}
+                        </span>
+                      </p>
+                    )}
+                    {(o.statusEvents?.length ?? 0) > 0 && (
+                      <ol className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted" aria-label="Order timeline">
+                        {o.statusEvents!.map((ev, k) => (
+                          <li key={k}>
+                            <span className="font-medium capitalize text-ink">
+                              {ev.status === 'pending' ? 'Placed' : ev.status}
+                            </span>{' '}
+                            {fmtDate(ev.createdAt)}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                )}
               </motion.li>
             ))}
           </ul>

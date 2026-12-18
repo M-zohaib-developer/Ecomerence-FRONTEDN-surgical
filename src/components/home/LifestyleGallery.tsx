@@ -2,19 +2,20 @@ import { useEffect, useRef } from 'react';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
+import { optimizeImg } from '@/lib/img';
 
 const DEFAULT_GALLERY = [
-  { img: 'https://images.unsplash.com/photo-1551190822-a9ce113ac100?w=800&auto=format', alt: 'Surgical instruments on sterile tray' },
-  { img: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=800&auto=format', alt: 'Precision forceps close-up' },
-  { img: 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=800&auto=format', alt: 'Scissors and clamps arrangement' },
-  { img: 'https://images.unsplash.com/photo-1583912267550-d6c2b51d0bb0?w=800&auto=format', alt: 'Scalpel handles and blades' },
-  { img: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format', alt: 'Diagnostic instruments' },
+  { img: '/uploads/library/instrument-tray-blue.webp', alt: 'Surgical instruments on sterile tray' },
+  { img: '/uploads/library/forceps-bowl-drape.webp', alt: 'Precision forceps close-up' },
+  { img: '/uploads/library/scissors-single-grey.webp', alt: 'Scissors and clamps arrangement' },
+  { img: '/uploads/library/scalpel-gloved-hand.webp', alt: 'Scalpel handles and blades' },
+  { img: '/uploads/library/dental-instruments-white.webp', alt: 'Fine instruments on a tray' },
 ];
 
 const CLS_BY_INDEX: Record<number, string> = { 0: 'row-span-2', 3: 'hidden lg:block' };
 
 export default function LifestyleGallery() {
-  const { t, content } = useContent('home');
+  const { t, content, loading: contentLoading } = useContent('home');
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
   const gridRef    = useRef<HTMLDivElement>(null);
@@ -112,7 +113,7 @@ export default function LifestyleGallery() {
               aria-hidden="true"
             />
             <img
-              src={g.img}
+              src={contentLoading ? undefined : optimizeImg(g.img, 800)}
               alt={g.alt}
               loading="lazy"
               className="h-full w-full object-cover transition duration-700 hover:scale-[1.03]"

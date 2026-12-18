@@ -7,6 +7,8 @@ import { useProducts } from '@/lib/useProducts';
 import { useContent } from '@/lib/useContent';
 import { api } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
+import { soldOutLast } from '@/lib/stock';
+import { collectionHref } from '@/lib/useCatalog';
 
 interface CollectionItem {
   id: string;
@@ -52,7 +54,7 @@ export default function Collections() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${t('collections_hero', 'image', 'https://images.unsplash.com/photo-1578496781985-452d4a934d50?w=1600&auto=format&fit=crop&q=80')}')` }}
+          style={{ backgroundImage: `url('${t('collections_hero', 'image', '/uploads/library/theatre-teal.webp')}')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-footer via-footer/90 to-transparent" />
         <div className="container-editorial relative z-10 py-20">
@@ -68,7 +70,7 @@ export default function Collections() {
               href="#collections"
               className="hero-line btn-accent mt-8 inline-flex"
             >
-              Explore Collections
+              {t('collections_hero', 'cta', 'Explore Collections')}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6"/></svg>
             </a>
           </div>
@@ -106,7 +108,7 @@ function CollectionRow({
   const textRef     = useRef<HTMLDivElement>(null);
   const gridRef     = useRef<HTMLDivElement>(null);
 
-  const items = products.filter((p) => p.collection === col.name);
+  const items = soldOutLast(products.filter((p) => p.collection === col.name));
 
   useEffect(() => {
     const row   = rowRef.current;
@@ -116,12 +118,15 @@ function CollectionRow({
     if (!row || !image || !text || reduced) return;
 
     const ctx = gsap.context(() => {
-      gsap.from(image, {
-        clipPath: 'inset(0 0 100% 0)',
-        duration: 1.2,
-        ease: 'power4.inOut',
-        scrollTrigger: { trigger: image, start: 'top 82%' },
-      });
+      /* fromTo: the image is visible by default (reduced motion / no JS) and revealed on scroll otherwise. */
+      gsap.fromTo(image,
+        { clipPath: 'inset(0 0 100% 0)' },
+        {
+          clipPath: 'inset(0 0 0% 0)',
+          duration: 1.2,
+          ease: 'power4.inOut',
+          scrollTrigger: { trigger: image, start: 'top 82%' },
+        });
 
       const img = image.querySelector('img') as HTMLElement;
       if (img) {
@@ -172,10 +177,9 @@ function CollectionRow({
         <div
           ref={imageRef}
           className="overflow-hidden rounded-xl2"
-          style={{ clipPath: 'inset(0 0 100% 0)' }}
         >
           <img
-            src={col.image || 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=1100&auto=format&fit=crop&q=80'}
+            src={col.image || '/uploads/library/instrument-tray-gauze.webp'}
             alt={col.name}
             loading="lazy"
             className="aspect-[4/3] h-full w-full object-cover transition duration-700 hover:scale-105"
@@ -192,7 +196,7 @@ function CollectionRow({
             <p className="mt-3 max-w-md text-muted">{col.note}</p>
           </div>
 
-          {items.length > 0 ? (
+          {items.length > 0 && (
             <div
               ref={gridRef}
               className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8"
@@ -203,14 +207,13 @@ function CollectionRow({
                 </div>
               ))}
             </div>
-          ) : (
-            <Link
-              to={`/shop?collection=${encodeURIComponent(col.name)}`}
-              className="btn-outline mt-8 self-start inline-flex"
-            >
-              Explore {col.name} <ArrowUpRight className="h-4 w-4" />
-            </Link>
           )}
+          <Link
+            to={collectionHref(col)}
+            className="btn-outline mt-8 self-start inline-flex"
+          >
+            {items.length > 4 ? `View all ${items.length} in ${col.name}` : `Shop ${col.name}`} <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
       </div>
     </section>

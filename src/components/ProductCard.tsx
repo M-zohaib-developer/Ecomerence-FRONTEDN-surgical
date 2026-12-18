@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Eye, Heart, ShoppingBag, Star } from 'lucide-react';
 import { formatPrice } from '@/lib/format';
@@ -8,6 +8,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { Product } from '@/lib/types';
+import { isSoldOut, stockStatus } from '@/lib/stock';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
@@ -27,15 +28,19 @@ export default function ProductCard({
   product,
   index = 0,
   dark = false,
+  premium = false,
 }: {
   product: Product;
   index?: number;
   dark?: boolean;
+  /** Homepage "premium" look: deeper rounded frame with a soft shadow, teal price. */
+  premium?: boolean;
 }) {
   const { addToCart }   = useCart();
   const { toast }       = useToast();
   const { has, toggle } = useWishlist();
   const reduced         = useReducedMotion();
+  const navigate        = useNavigate();
 
   const [cartState, setCartState] = useState<CartState>('idle');
   const [wishPulse, setWishPulse] = useState(false);
@@ -45,7 +50,8 @@ export default function ProductCard({
   const wished    = has(product.id);
   const onSale    = product.compare_at_price != null && product.compare_at_price > product.price;
   const hasHover  = !!product.images[1];
-  const outOfStock = product.stock === 0;
+  const outOfStock = isSoldOut(product);
+  const lowStock   = stockStatus(product) === 'low';
 
   useEffect(() => {
     if (cartState === 'added') {
@@ -59,11 +65,12 @@ export default function ProductCard({
     if (cartState !== 'idle' || outOfStock) return;
     setCartState('adding');
     try {
-      await addToCart(product);
+      if (!(await addToCart(product))) { setCartState('idle'); return; }   // waiting for sign-in
       setCartState('added');
       toast(`${product.name} added to cart`);
-    } catch {
+    } catch (err) {
       setCartState('idle');
+      toast(err instanceof Error && err.message ? err.message : 'Could not add to cart. Please try again.');
     }
   };
 
@@ -80,7 +87,7 @@ export default function ProductCard({
 
   /* Theme-aware text variants (dark variant used on primary-bg sections) */
   const tName    = dark ? 'text-white' : 'text-ink';
-  const tNameHv  = dark ? 'group-hover:text-accent' : 'group-hover:text-primary';
+  const tNameHv  = dark ? 'group-hover:text-accent' : 'group-hover:text-primary dark:group-hover:text-accent';
   const tMuted   = dark ? 'text-white/55' : 'text-muted';
   const tMuted2  = dark ? 'text-white/70' : 'text-muted';
   const tBorder  = dark ? 'border-white/15' : 'border-line';
@@ -91,7 +98,11 @@ export default function ProductCard({
       {/* ─── Image frame ─── */}
       <Link
         to={`/product/${product.slug}`}
-        className={`relative block overflow-hidden rounded-xl2 aspect-[4/5] border ${tBorder} bg-surface-alt surgical-img-adjust`}
+        className={`relative block overflow-hidden aspect-[4/5] bg-surface-alt surgical-img-adjust ${
+          premium
+            ? 'rounded-[18px] shadow-[0_22px_48px_-28px_rgba(9,44,64,0.55)] hover:-translate-y-1 hover:shadow-[0_30px_60px_-28px_rgba(9,44,64,0.7)]'
+            : `rounded-xl2 border ${tBorder}`
+        }`}
         aria-label={product.name}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
@@ -104,7 +115,7 @@ export default function ProductCard({
           loading="lazy"
           animate={{ opacity: imgIndex === 0 ? 1 : 0, scale: imgIndex === 0 ? 1 : 1.06 }}
           transition={{ duration: reduced ? 0 : 0.6, ease: EASE_OUT }}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full object-cover ${outOfStock ? 'grayscale-[45%] opacity-80' : ''}`}
         />
 
         {/* Hover image */}
@@ -116,25 +127,26 @@ export default function ProductCard({
             loading="lazy"
             animate={{ opacity: imgIndex === 1 ? 1 : 0, scale: imgIndex === 1 ? 1 : 1.06 }}
             transition={{ duration: reduced ? 0 : 0.6, ease: EASE_OUT }}
-            className="absolute inset-0 h-full w-full object-cover"
+            className={`absolute inset-0 h-full w-full object-cover ${outOfStock ? 'grayscale-[45%] opacity-80' : ''}`}
           />
         )}
 
         {/* ─── Badges (top-left stack) ─── */}
         <div className="absolute left-3 top-3 flex flex-col gap-1.5 z-10">
-          {onSale && (
-            <span className="rounded-md bg-[rgb(var(--rgb-sale))] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 text-white">
+          {outOfStock && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[rgb(var(--rgb-footer))] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 text-white shadow-soft">
+              <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--rgb-sale))]" aria-hidden />
+              Sold Out
+            </span>
+          )}
+          {!outOfStock && onSale && (
+            <span className="rounded-md bg-[rgb(var(--rgb-sale))] dark:bg-[rgb(220_38_38)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 text-white">
               −{Math.round(100 - (product.price / (product.compare_at_price || 1)) * 100)}%
             </span>
           )}
-          {!onSale && product.badge && (
-            <span className="rounded-md bg-accent px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 text-on-accent">
+          {!outOfStock && !onSale && product.badge && (
+            <span className={`rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 ${premium ? 'bg-[#0B5A55] text-white' : 'bg-accent text-on-accent'}`}>
               {product.badge}
-            </span>
-          )}
-          {outOfStock && (
-            <span className="rounded-md bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest2 text-white">
-              Sold Out
             </span>
           )}
         </div>
@@ -163,8 +175,12 @@ export default function ProductCard({
           <button
             onClick={handleAdd}
             disabled={cartState === 'adding' || outOfStock}
-            aria-label={`Add ${product.name} to cart`}
-            className="flex-1 bg-primary/95 backdrop-blur-md py-3.5 text-[12.5px] font-medium text-on-primary transition hover:bg-primary disabled:opacity-60 flex items-center justify-center gap-2"
+            aria-label={outOfStock ? `${product.name} is sold out` : `Add ${product.name} to cart`}
+            className={`flex-1 backdrop-blur-md py-3.5 text-[12.5px] font-medium transition flex items-center justify-center gap-2 ${
+              outOfStock
+                ? 'bg-surface/95 text-muted cursor-not-allowed'
+                : 'bg-primary/95 text-on-primary hover:bg-primary disabled:opacity-60'
+            }`}
           >
             <AnimatePresence mode="wait" initial={false}>
               {cartState === 'adding' && (
@@ -195,13 +211,13 @@ export default function ProductCard({
                   className="flex items-center gap-1.5"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  {outOfStock ? 'Sold out' : 'Add to cart'}
+                  {outOfStock ? 'Sold Out' : 'Add to cart'}
                 </motion.span>
               )}
             </AnimatePresence>
           </button>
           <button
-            onClick={(e) => { e.preventDefault(); window.location.href = `/product/${product.slug}`; }}
+            onClick={(e) => { e.preventDefault(); navigate(`/product/${product.slug}`); }}
             aria-label={`Quick view ${product.name}`}
             className="grid w-14 place-items-center bg-accent/95 backdrop-blur-md text-on-accent transition hover:bg-accent-hover"
           >
@@ -213,7 +229,7 @@ export default function ProductCard({
       {/* ─── Info ─── */}
       <div className="mt-4 flex flex-1 flex-col px-0.5">
         {/* Category meta */}
-        <div className={`font-mono text-[10.5px] font-medium uppercase tracking-widest2 ${dark ? 'text-accent' : 'text-accent'} mb-1.5`}>
+        <div className={`font-mono text-[10.5px] font-medium uppercase tracking-widest2 ${premium ? 'text-[#0B7A72] dark:text-[#7FD6CC]' : 'text-accent'} mb-1.5`}>
           {product.category}
         </div>
 
@@ -247,7 +263,7 @@ export default function ProductCard({
         {/* Footer: price + mobile add */}
         <div className={`mt-3 pt-3 border-t ${tBorder} flex items-baseline justify-between gap-2`}>
           <div className="flex items-baseline gap-2">
-            <span className={`font-display text-[20px] font-semibold ${dark ? 'text-white' : 'text-primary'}`} style={{ letterSpacing: '-0.015em' }}>
+            <span className={`font-display text-[20px] font-semibold ${outOfStock ? tMuted : dark ? 'text-white' : premium ? 'text-[#0B4F4A] dark:text-white' : 'text-primary dark:text-ink'}`} style={{ letterSpacing: '-0.015em' }}>
               {formatPrice(product.price)}
             </span>
             {onSale && (
@@ -257,8 +273,19 @@ export default function ProductCard({
             )}
           </div>
 
+          {outOfStock && (
+            <span className={`font-mono text-[10px] font-semibold uppercase tracking-widest2 ${dark ? 'text-white/60' : 'text-muted'}`}>
+              Sold out
+            </span>
+          )}
+          {!outOfStock && lowStock && (
+            <span className="hidden lg:inline font-mono text-[10px] font-semibold uppercase tracking-widest2 text-[rgb(var(--rgb-sale))]">
+              Only {product.stock} left
+            </span>
+          )}
+
           {/* Mobile-only add-to-cart circle button */}
-          <button
+          {!outOfStock && <button
             onClick={handleAdd}
             disabled={cartState === 'adding' || outOfStock}
             aria-label={outOfStock ? 'Sold out' : `Add ${product.name} to cart`}
@@ -275,7 +302,7 @@ export default function ProductCard({
             ) : (
               <ShoppingBag className="h-[18px] w-[18px]" />
             )}
-          </button>
+          </button>}
         </div>
       </div>
     </article>

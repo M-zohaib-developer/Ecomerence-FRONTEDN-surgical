@@ -67,9 +67,7 @@ export default function PolicyPage({ type }: { type: 'shipping' | 'return' | 'wa
           )}
         </div>
 
-        <p className="mt-6 text-center text-xs text-subtle">
-          Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-          {' · '}
+        <p className="mt-6 text-center text-xs text-muted">
           Questions? <a href="/contact" className="text-accent hover:underline">Contact us</a>
         </p>
       </div>

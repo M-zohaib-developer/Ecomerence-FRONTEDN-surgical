@@ -4,9 +4,10 @@ import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useImageReveal } from '@/hooks/useImageReveal';
 import { useContent } from '@/lib/useContent';
+import { optimizeImg } from '@/lib/img';
 
 export default function CraftStory() {
-  const { t } = useContent('home');
+  const { t, loading: contentLoading } = useContent('home');
   const sectionRef    = useRef<HTMLElement>(null);
   const imageWrapRef  = useRef<HTMLDivElement>(null);
   const floatWrapRef  = useRef<HTMLDivElement>(null);
@@ -60,9 +61,9 @@ export default function CraftStory() {
   }, [reduced]);
 
   const mainImg  = t('craftStory', 'image',
-    'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=1200&auto=format&fit=crop&q=80');
+    '/uploads/library/instrument-tray-blue.webp');
   const floatImg = t('craftStory', 'floatImage',
-    'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=700&auto=format&fit=crop&q=80');
+    '/uploads/library/scissors-single-grey.webp');
 
   return (
     <section ref={sectionRef} className="relative overflow-hidden bg-surface py-20 lg:py-32">
@@ -91,7 +92,7 @@ export default function CraftStory() {
             />
             <img
               ref={mainImgRef}
-              src={mainImg}
+              src={contentLoading ? undefined : optimizeImg(mainImg, 1000)}
               alt="Surgical instrument craftsmanship"
               loading="lazy"
               className="aspect-[4/5] w-full object-cover"
@@ -111,7 +112,7 @@ export default function CraftStory() {
             />
             <img
               ref={floatImgRef}
-              src={floatImg}
+              src={contentLoading ? undefined : optimizeImg(floatImg, 600)}
               alt="Instrument detail"
               loading="lazy"
               className="aspect-square w-full object-cover"

@@ -125,7 +125,7 @@ export default function Newsletter() {
                       Please enter a valid email address.
                     </p>
                   )}
-                  <p className="mt-4 text-[11.5px] text-white/50">
+                  <p className="mt-4 text-[11.5px] text-white/70">
                     No spam. Just signal. Unsubscribe anytime.
                   </p>
                 </motion.form>

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import ProductCard from '../ProductCard';
+import PremiumHeader from './PremiumHeader';
 import type { Product } from '@/lib/types';
 
 interface Props {
@@ -25,6 +26,7 @@ export default function ProductCarousel({
   const [isDragging, setIsDragging] = useState(false);
   const dragState = useRef({ startX: 0, scrollLeft: 0, isDown: false, moved: false });
   const reduced = useReducedMotion();
+  const headingId = useId();
 
   const checkArrows = useCallback(() => {
     const el = trackRef.current;
@@ -78,7 +80,7 @@ export default function ProductCarousel({
     const el = trackRef.current;
     if (!el) return;
     const cardW = el.querySelector('.carousel-card')?.clientWidth || 280;
-    el.scrollBy({ left: dir * (cardW + 20) * 2, behavior: 'smooth' });
+    el.scrollBy({ left: dir * (cardW + 20) * (dark ? 2 : 1), behavior: reduced ? 'auto' : 'smooth' });
   };
 
   // Mouse drag
@@ -113,59 +115,79 @@ export default function ProductCarousel({
   return (
     <section
       ref={sectionRef}
-      className={`py-10 lg:py-14 ${dark ? '' : 'bg-surface'}`}
+      aria-labelledby={dark ? undefined : headingId}
+      className={`${dark ? 'py-10 lg:py-14' : 'bg-surface py-14 lg:py-20'}`}
       style={dark ? { background: 'rgb(var(--rgb-primary))' } : undefined}
     >
       <div className="container-editorial">
-        {/* Section header */}
-        <div className={`mb-8 flex items-end justify-between gap-4 border-b pb-6 ${tBorder}`}>
-          <div className="min-w-0">
-            {eyebrow && (
-              <p className={`eyebrow ${dark ? 'text-accent' : ''} mb-2`}>{eyebrow}</p>
-            )}
-            <h2 className={`font-display font-medium tracking-tightest leading-[1.08] text-[28px] sm:text-[34px] lg:text-[40px] ${tText}`}>
-              {title}
-            </h2>
-            {subtitle && (
-              <p className={`mt-2 max-w-[480px] text-[14px] leading-relaxed ${tMuted}`}>{subtitle}</p>
-            )}
+        {/* Section header — premium style on light sections, classic on dark ones */}
+        {dark ? (
+          <div className={`mb-8 flex items-end justify-between gap-4 border-b pb-6 ${tBorder}`}>
+            <div className="min-w-0">
+              {eyebrow && (
+                <p className={`eyebrow ${dark ? 'text-accent' : ''} mb-2`}>{eyebrow}</p>
+              )}
+              <h2 className={`font-display font-medium tracking-tightest leading-[1.08] text-[28px] sm:text-[34px] lg:text-[40px] ${tText}`}>
+                {title}
+              </h2>
+              {subtitle && (
+                <p className={`mt-2 max-w-[480px] text-[14px] leading-relaxed ${tMuted}`}>{subtitle}</p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Arrow buttons */}
+              <button
+                onClick={() => scroll(-1)}
+                disabled={!canLeft}
+                aria-label="Scroll left"
+                className={`hidden sm:grid h-10 w-10 place-items-center rounded-full border ${tBorder} ${arrowBg} transition disabled:opacity-30 disabled:cursor-default`}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => scroll(1)}
+                disabled={!canRight}
+                aria-label="Scroll right"
+                className={`hidden sm:grid h-10 w-10 place-items-center rounded-full border ${tBorder} ${arrowBg} transition disabled:opacity-30 disabled:cursor-default`}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <Link
+                to={viewAllTo}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[12px] font-medium transition ${
+                  dark
+                    ? 'border-white/25 text-white hover:border-accent hover:bg-accent hover:text-on-accent'
+                    : 'border-line-strong text-ink hover:border-primary hover:bg-surface-alt'
+                }`}
+              >
+                View all
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Arrow buttons */}
-            <button
-              onClick={() => scroll(-1)}
-              disabled={!canLeft}
-              aria-label="Scroll left"
-              className={`hidden sm:grid h-10 w-10 place-items-center rounded-full border ${tBorder} ${arrowBg} transition disabled:opacity-30 disabled:cursor-default`}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              onClick={() => scroll(1)}
-              disabled={!canRight}
-              aria-label="Scroll right"
-              className={`hidden sm:grid h-10 w-10 place-items-center rounded-full border ${tBorder} ${arrowBg} transition disabled:opacity-30 disabled:cursor-default`}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-            <Link
-              to={viewAllTo}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[12px] font-medium transition ${
-                dark
-                  ? 'border-white/25 text-white hover:border-accent hover:bg-accent hover:text-on-accent'
-                  : 'border-line-strong text-ink hover:border-primary hover:bg-surface-alt'
-              }`}
-            >
-              View all
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
+        ) : (
+          <PremiumHeader
+            id={headingId}
+            eyebrow={eyebrow}
+            heading={title}
+            description={subtitle}
+            viewAllLabel="View All"
+            viewAllLink={viewAllTo}
+            showArrows={products.length > 1}
+            canLeft={canLeft}
+            canRight={canRight}
+            onScroll={scroll}
+            arrowLabel="products"
+            className="mb-8 lg:mb-10"
+          />
+        )}
 
         {/* Scrollable track */}
         <div
           ref={trackRef}
-          className="flex gap-5 overflow-x-auto scrollbar-hide scroll-smooth pb-2"
+          className={dark
+            ? 'flex gap-5 overflow-x-auto scrollbar-hide scroll-smooth pb-2'
+            : 'flex gap-5 overflow-x-auto scrollbar-hide scroll-smooth -mx-5 -mb-10 px-5 pt-2 pb-12 sm:-mx-8 sm:px-8 lg:-mx-6 lg:px-6'}
           style={{ cursor: isDragging ? 'grabbing' : 'grab', WebkitOverflowScrolling: 'touch' }}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
@@ -175,10 +197,10 @@ export default function ProductCarousel({
           {products.map((product, i) => (
             <div
               key={product.id}
-              className="carousel-card shrink-0 w-[240px] sm:w-[260px] lg:w-[280px]"
+              className={`carousel-card shrink-0 ${dark ? 'w-[240px] sm:w-[260px] lg:w-[280px]' : 'w-[72%] sm:w-[calc((100%-40px)/3)] lg:w-[calc((100%-60px)/4)]'}`}
               style={{ pointerEvents: isDragging ? 'none' : 'auto' }}
             >
-              <ProductCard product={product} index={i} dark={dark} />
+              <ProductCard product={product} index={i} dark={dark} premium={!dark} />
             </div>
           ))}
         </div>

@@ -8,7 +8,9 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 
 /* ── Nav grouped for compact sidebar ── */
-const NAV_GROUPS = [
+type NavItem = { to: string; icon: typeof LayoutDashboard; label: string; end?: boolean };
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Overview',
     items: [

@@ -7,6 +7,7 @@ import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { formatPrice } from '@/lib/format';
 import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { lineIssue, lineIssueText } from '@/lib/stock';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
@@ -15,6 +16,7 @@ export default function Cart() {
   const { settings } = useStoreSettings();
   const FREE_SHIP = settings.freeShippingThreshold;
   const shipping  = (FREE_SHIP > 0 && subtotal >= FREE_SHIP) || subtotal === 0 ? 0 : 12;
+  const blocked   = lines.some((l) => lineIssue(l) !== null);
   const pageRef   = useRef<HTMLElement>(null);
   const reduced   = useReducedMotion();
 
@@ -100,6 +102,12 @@ export default function Cart() {
                         {line.variant && (
                           <p className="mt-0.5 text-xs text-muted">{line.variant}</p>
                         )}
+                        {lineIssue(line) && (
+                          <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--rgb-sale))]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                            {lineIssueText(line)}
+                          </p>
+                        )}
                       </div>
                       <p className="shrink-0 font-medium text-ink">
                         {formatPrice(line.product.price * line.quantity)}
@@ -131,7 +139,8 @@ export default function Cart() {
                         <motion.button
                           whileTap={reduced ? {} : { scale: 0.85 }}
                           onClick={() => updateQuantity(line.id, line.quantity + 1)}
-                          className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-alt transition"
+                          disabled={line.quantity >= (line.product.stock ?? Infinity)}
+                          className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-alt transition disabled:opacity-30 disabled:cursor-not-allowed"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -170,9 +179,20 @@ export default function Cart() {
                 </dd>
               </div>
             </dl>
-            <Link to="/checkout" className="btn-primary mt-6 w-full">
-              Proceed to Checkout
-            </Link>
+            {blocked ? (
+              <>
+                <button disabled className="btn-primary mt-6 w-full cursor-not-allowed opacity-60">
+                  Proceed to Checkout
+                </button>
+                <p className="mt-2 text-center text-xs text-[rgb(var(--rgb-sale))]">
+                  Some items are no longer available. Update your cart to continue.
+                </p>
+              </>
+            ) : (
+              <Link to="/checkout" className="btn-primary mt-6 w-full">
+                Proceed to Checkout
+              </Link>
+            )}
             <p className="mt-3 text-center text-xs text-subtle">
               Free shipping on orders over {formatPrice(FREE_SHIP)}
             </p>

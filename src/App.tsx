@@ -93,6 +93,39 @@ function SettingsSync() {
       const rgb = hexToRgb(settings.accentColor);
       if (rgb) root.style.setProperty('--rgb-accent', rgb);
     }
+
+    // The admin colours apply to both themes, but the dark theme's own
+    // "text on primary/accent" and hover colours were made for its light
+    // default primary — on a dark admin colour that gave dark-on-dark text
+    // (top bar, Send Message…). Pick the readable text colour from the
+    // admin colour itself, and a matching hover shade for the dark theme.
+    const parse = (rgb: string | null) => (rgb ? rgb.split(' ').map(Number) : null);
+    const onColor = (c: number[]) => {
+      const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      return lum < 0.4 ? '255 255 255' : '16 29 42';
+    };
+    const lighten = (c: number[], f: number) => c.map((v) => Math.round(v + (255 - v) * f)).join(' ');
+    const primary = parse(settings.primaryColor ? hexToRgb(settings.primaryColor) : null);
+    const accent  = parse(settings.accentColor ? hexToRgb(settings.accentColor) : null);
+    const common: string[] = [];
+    const dark: string[] = [];
+    if (primary) {
+      common.push(`--rgb-on-primary:${onColor(primary)}`);
+      dark.push(`--rgb-primary-hover:${lighten(primary, 0.18)}`);
+    }
+    // Light theme keeps its designed white-on-accent; dark theme picks by contrast.
+    if (accent) dark.push(`--rgb-on-accent:${onColor(accent)}`);
+    let tag = document.getElementById('brand-color-contrast') as HTMLStyleElement | null;
+    if (!tag) {
+      tag = document.createElement('style');
+      tag.id = 'brand-color-contrast';
+      document.head.appendChild(tag);
+    }
+    tag.textContent =
+      // :root:root / html[data-theme] outrank index.css's :root and [data-theme] rules
+      (common.length ? `:root:root,html[data-theme="dark"]{${common.join(';')}}` : '') +
+      (dark.length ? `html[data-theme="dark"]{${dark.join(';')}}` : '');
   }, [settings.primaryColor, settings.accentColor]);
 
   useEffect(() => {

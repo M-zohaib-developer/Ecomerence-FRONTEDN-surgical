@@ -50,6 +50,7 @@ const SECTION_LABELS: Record<string, string> = {
   promises: 'Our Promises',
   statsBand: 'Statistics Banner',
   testimonials: 'Testimonials Header',
+  collections_hero: 'Collections Page Header',
   testimonial_1: 'Testimonial #1',
   testimonial_2: 'Testimonial #2',
   testimonial_3: 'Testimonial #3',
@@ -116,6 +117,10 @@ const KEY_LABELS: Record<string, string> = {
   featuredEyebrow: 'Featured Eyebrow',
   featuredImage: 'Featured Image',
   featuredAlt: 'Featured Alt Text',
+  videoSrc: 'Background Video URL (optional)',
+  mapLabel: 'Map Label',
+  role: 'Role / Designation',
+  cert_1: 'Certification #1', cert_2: 'Certification #2', cert_3: 'Certification #3', cert_4: 'Certification #4',
 };
 
 function friendlyKey(key: string): string {
@@ -132,6 +137,36 @@ function friendlyKey(key: string): string {
   const m2 = key.match(/^(.+?)_(\d+)$/);
   if (m2) return `${m2[1].charAt(0).toUpperCase() + m2[1].slice(1)} #${m2[2]}`;
   return key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+}
+
+/* ── Fields the site does not display ──
+   Kept (never deleted) but labelled "Not shown on site" so admins don't edit
+   them expecting a change. Keys: "page.section" (section may be a regex).
+   `keys` limits the label to some fields; without it the whole section is unused.
+   Keep in step with the components that read useContent(). */
+const NOT_SHOWN: { page: string; section: RegExp; keys?: string[]; reason: string }[] = [
+  { page: 'home',   section: /^process$/,       reason: 'The “Our Process” block is not on the homepage.' },
+  { page: 'home',   section: /^statsBand$/,     reason: 'The “Statistics Banner” block is not on the homepage.' },
+  { page: 'home',   section: /^gallery_\d+$/,   reason: 'The “Lifestyle Gallery” block is not on the homepage.' },
+  { page: 'home',   section: /^craftStory$/,    keys: ['floatImage'], reason: 'Our Quality shows one image only (the Image field).' },
+  { page: 'home',   section: /^bestsellers$/,   keys: ['title'], reason: 'The carousel title is edited in Homepage Layout (section title).' },
+  { page: 'home',   section: /^(featured|newArrivals)$/, reason: 'Only used if this product section becomes the homepage carousel (Homepage Layout shows only the first product section).' },
+  { page: 'global', section: /^footer$/,        keys: ['address', 'email', 'phone'], reason: 'The footer uses Store Settings → contact details.' },
+  { page: 'global', section: /^topbar$/,        keys: ['phone'], reason: 'The top bar uses Store Settings → phone.' },
+  { page: 'global', section: /^socials$/,       reason: 'Social links come from Store Settings; these are used only if a Store Settings link is left empty.' },
+];
+
+function notShown(page: string, section: string, key?: string): string {
+  const rule = NOT_SHOWN.find((r) => r.page === page && r.section.test(section) && (key ? !r.keys || r.keys.includes(key) : !r.keys));
+  return rule?.reason ?? '';
+}
+
+function NotShownBadge({ reason }: { reason: string }) {
+  return (
+    <span title={reason} className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200">
+      Not shown on site
+    </span>
+  );
 }
 
 const PAGES_ORDER = ['home', 'global', 'about', 'craftsmanship', 'shop', 'faq', 'contact', 'collections'];
@@ -174,7 +209,7 @@ const SECTION_ORDER: Record<string, string[]> = {
     'step_01', 'step_02', 'step_03', 'step_04', 'step_05', 'step_06',
     'workshop',
   ],
-  shop: ['hero'],
+  shop: ['hero', 'collections_hero'],
   contact: ['hero', 'info'],
   faq: ['hero', 'faq_1', 'faq_2', 'faq_3', 'faq_4', 'faq_5', 'faq_6'],
 };
@@ -380,6 +415,7 @@ export default function Content() {
                   .map(([section, entries]) => {
                     const sectionId = `${page}__${section}`;
                     const isCollapsed = collapsedSections.has(sectionId);
+                    const sectionUnused = notShown(page, section);
                     const sectionLabel = SECTION_LABELS[section] || section.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
 
                     return (
@@ -394,7 +430,9 @@ export default function Content() {
                             : <ChevronDown className="h-4 w-4 text-gray-400" />
                           }
                           <span className="text-sm font-medium text-gray-700">{sectionLabel}</span>
-                          <span className="text-xs text-gray-400 ml-auto">{entries.length} fields</span>
+                          {sectionUnused && <NotShownBadge reason={sectionUnused} />}
+                          {sectionUnused && <span className="hidden md:inline text-[11px] text-amber-700/80 truncate">{sectionUnused}</span>}
+                          <span className="text-xs text-gray-400 ml-auto shrink-0">{entries.length} fields</span>
                         </button>
 
                         {/* Fields */}
@@ -403,6 +441,7 @@ export default function Content() {
                             {entries.sort((a, b) => a.sortOrder - b.sortOrder).map((entry) => {
                               const isEditing = entry.id in editingFields;
                               const isSaving = savingIds.has(entry.id);
+                              const fieldUnused = sectionUnused ? '' : notShown(page, section, entry.key);
 
                               return (
                                 <div key={entry.id} className="px-5 py-3 hover:bg-blue-50/30 transition-colors">
@@ -418,6 +457,12 @@ export default function Content() {
                                           : <FileText className="h-3 w-3 text-gray-300" />
                                         }
                                       </span>
+                                      {fieldUnused && (
+                                        <div className="mt-1">
+                                          <NotShownBadge reason={fieldUnused} />
+                                          <p className="mt-1 text-[11px] leading-snug text-amber-700/80">{fieldUnused}</p>
+                                        </div>
+                                      )}
                                     </div>
 
                                     {/* Value */}

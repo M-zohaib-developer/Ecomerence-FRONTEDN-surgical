@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, ShieldCheck, Play } from 'lucide-react';
 import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useContent } from '@/lib/useContent';
+import { optimizeImg, imgSrcSet } from '@/lib/img';
 
 /**
  * Premium Video Hero — full-bleed cinematic layout.
@@ -20,7 +21,7 @@ import { useContent } from '@/lib/useContent';
  *      useContent('home') so admin can override without code changes.
  */
 export default function Hero() {
-  const { t } = useContent('home');
+  const { t, loading: contentLoading } = useContent('home');
   const reduced = useReducedMotion();
 
   /* ── Refs ── */
@@ -74,31 +75,31 @@ export default function Hero() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-      // Stagger the text stack upward, starting at ~0.5s (let video fade in first)
+      // Stagger the text stack upward, starting almost immediately
       tl.fromTo(eyebrowRef.current,
           { opacity: 0, y: 24 },
-          { opacity: 1, y: 0, duration: 0.65 }, 0.5)
+          { opacity: 1, y: 0, duration: 0.65 }, 0.05)
         .fromTo(line1Ref.current,
           { opacity: 0, y: 56 },
-          { opacity: 1, y: 0, duration: 0.9 }, 0.68)
+          { opacity: 1, y: 0, duration: 0.9 }, 0.14)
         .fromTo(line2Ref.current,
           { opacity: 0, y: 56 },
-          { opacity: 1, y: 0, duration: 0.9 }, 0.84)
+          { opacity: 1, y: 0, duration: 0.9 }, 0.22)
         .fromTo(subtitleRef.current,
           { opacity: 0, y: 28 },
-          { opacity: 1, y: 0, duration: 0.7 }, 1.1)
+          { opacity: 1, y: 0, duration: 0.7 }, 0.35)
         .fromTo(ctaRef.current,
           { opacity: 0, y: 22 },
-          { opacity: 1, y: 0, duration: 0.6 }, 1.3)
+          { opacity: 1, y: 0, duration: 0.6 }, 0.45)
         .fromTo(statsRef.current,
           { opacity: 0, y: 24 },
-          { opacity: 1, y: 0, duration: 0.6 }, 1.5)
+          { opacity: 1, y: 0, duration: 0.6 }, 0.55)
         .fromTo(badgeRef.current,
           { opacity: 0, y: 20, scale: 0.92 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'back.out(1.4)' }, 1.6)
+          { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'back.out(1.4)' }, 0.6)
         .fromTo(scrollRef.current,
           { opacity: 0 },
-          { opacity: 1, duration: 0.8 }, 2.0);
+          { opacity: 1, duration: 0.8 }, 0.8);
     }, section);
 
     return () => ctx.revert();
@@ -106,8 +107,11 @@ export default function Hero() {
 
   /* ── CMS content with fallbacks ── */
   const videoSrc   = t('hero', 'videoSrc', '');
-  const heroImage  = t('hero', 'image',
-    'https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=1920&auto=format&fit=crop&q=80');
+  // Wait for CMS content before choosing the image, so we never download the default and then the real one
+  const heroRaw    = contentLoading ? '' : t('hero', 'image',
+    '/uploads/library/instrument-tray-gauze.webp');
+  const heroImage  = optimizeImg(heroRaw, 1600);
+  const imageAlt   = t('hero', 'imageAlt', '');   // Website Content → Hero → Image Alt Text (empty = decorative)
   const eyebrow    = t('hero', 'eyebrow',  'Professional Surgical Instruments · Est. 2014');
   const line1      = t('hero', 'line1',    'Precision');
   const line2      = t('hero', 'line2',    'in every cut.');
@@ -156,13 +160,18 @@ export default function Hero() {
       )}
 
       {/* Still image (always present — covers before video loads, or when no video) */}
-      <div
-        className={`absolute inset-0 bg-cover bg-center bg-no-repeat surgical-img-adjust transition-opacity duration-1000 ${
-          hasVideo ? 'opacity-100' : 'opacity-100'
-        }`}
-        style={{ backgroundImage: `url('${heroImage}')` }}
-        aria-hidden="true"
-      />
+      {heroImage && (
+        <img
+          src={heroImage}
+          srcSet={imgSrcSet(heroRaw, [800, 1200, 1600, 2000])}
+          sizes="100vw"
+          alt={imageAlt}
+          aria-hidden={imageAlt ? undefined : true}
+          {...{ fetchpriority: "high" } /* lowercase: React 18 has no fetchPriority prop */}
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-center surgical-img-adjust"
+        />
+      )}
 
       {/* Gradient overlays — dark on left for text, fade to transparent on right */}
       <div
@@ -207,12 +216,9 @@ export default function Hero() {
             </span>
             <span
               ref={line2Ref}
-              className="block italic text-[46px] sm:text-[64px] lg:text-[68px] xl:text-[72px] 2xl:text-[80px]"
-              style={{
-                opacity: reduced ? 1 : 0,
-                color: 'rgb(var(--rgb-accent))',
-                fontWeight: 400,
-              }}
+              /* Colour + weight live in classes: the reduced-motion path clears inline styles. */
+              className="block italic font-normal text-accent text-[46px] sm:text-[64px] lg:text-[68px] xl:text-[72px] 2xl:text-[80px]"
+              style={{ opacity: reduced ? 1 : 0 }}
             >
               {line2}
             </span>
@@ -283,7 +289,7 @@ export default function Hero() {
       {/* ── Floating ISO badge (bottom-left) ── */}
       <div
         ref={badgeRef}
-        className="absolute left-6 bottom-16 z-20 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md shadow-xl hidden sm:flex"
+        className="absolute right-6 bottom-8 lg:right-12 lg:bottom-12 z-20 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md shadow-xl hidden sm:flex"
         style={{ opacity: reduced ? 1 : 0 }}
       >
         <span
@@ -294,7 +300,7 @@ export default function Hero() {
         </span>
         <div className="leading-tight">
           <p className="text-[13px] font-semibold text-white">{badgeTitle}</p>
-          <p className="font-mono text-[10px] uppercase tracking-widest2 text-white/60">{badgeSub}</p>
+          <p className="font-mono text-[10px] uppercase tracking-widest2 text-white/80">{badgeSub}</p>
         </div>
       </div>
 

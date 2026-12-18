@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { formatPrice } from '@/lib/format';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { lineIssue, lineIssueText } from '@/lib/stock';
 
 /* ── Easing ── */
 const EASE_OUT  = [0.22, 1, 0.36, 1] as [number, number, number, number];
@@ -56,6 +57,7 @@ export default function CartDrawer() {
   const FREE_SHIP   = settings.freeShippingThreshold;
   const progress    = FREE_SHIP > 0 ? Math.min(100, (subtotal / FREE_SHIP) * 100) : 100;
   const shipping    = (FREE_SHIP > 0 && subtotal >= FREE_SHIP) || subtotal === 0 ? 0 : 12;
+  const blocked     = lines.some((l) => lineIssue(l) !== null);
 
   /* Escape key + body scroll lock */
   useEffect(() => {
@@ -222,6 +224,12 @@ export default function CartDrawer() {
                               {line.variant}
                             </p>
                           )}
+                          {lineIssue(line) && (
+                            <p className="mt-1 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[rgb(var(--rgb-sale))]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                              {lineIssueText(line)}
+                            </p>
+                          )}
 
                           <div className="mt-auto flex items-center justify-between pt-3">
                             {/* Qty controls */}
@@ -252,7 +260,8 @@ export default function CartDrawer() {
                               <motion.button
                                 whileTap={reduced ? {} : { scale: 0.85 }}
                                 onClick={() => handleQty(line.id, line.quantity + 1)}
-                                className="grid h-8 w-8 place-items-center rounded-full text-ink transition hover:bg-surface-alt"
+                                disabled={line.quantity >= (line.product.stock ?? Infinity)}
+                                className="grid h-8 w-8 place-items-center rounded-full text-ink transition hover:bg-surface-alt disabled:opacity-30 disabled:cursor-not-allowed"
                                 aria-label="Increase quantity"
                               >
                                 <Plus className="h-3.5 w-3.5" />
@@ -345,13 +354,24 @@ export default function CartDrawer() {
                     Shipping {shipping === 0 ? 'free' : formatPrice(shipping)} · taxes calculated at checkout.
                   </p>
 
-                  <Link
-                    to="/checkout"
-                    onClick={closeCart}
-                    className="btn-primary mt-4 w-full"
-                  >
-                    Proceed to Checkout
-                  </Link>
+                  {blocked ? (
+                    <button disabled className="btn-primary mt-4 w-full cursor-not-allowed opacity-60" aria-describedby="cart-blocked-note">
+                      Proceed to Checkout
+                    </button>
+                  ) : (
+                    <Link
+                      to="/checkout"
+                      onClick={closeCart}
+                      className="btn-primary mt-4 w-full"
+                    >
+                      Proceed to Checkout
+                    </Link>
+                  )}
+                  {blocked && (
+                    <p id="cart-blocked-note" className="mt-2 text-center text-xs text-[rgb(var(--rgb-sale))]">
+                      Some items are no longer available. Update your cart to continue.
+                    </p>
+                  )}
                   <Link
                     to="/cart"
                     onClick={closeCart}

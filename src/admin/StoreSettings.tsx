@@ -41,6 +41,25 @@ const SETTING_GROUPS = [
     ],
   },
   {
+    label: 'Checkout — Shipping & Payment',
+    fields: [
+      { key: 'shippingStandardRate', label: 'Standard Shipping Rate', type: 'text', def: '12',
+        hint: 'Free when the order reaches the Free Shipping Threshold above.' },
+      { key: 'shippingStandardNote', label: 'Standard Shipping Note (optional)', type: 'text',
+        hint: 'Shown under “Standard” at checkout, e.g. “3–5 business days”.' },
+      { key: 'shippingExpressRate', label: 'Express Shipping Rate', type: 'text',
+        hint: 'Leave empty or 0 to hide the Express option.' },
+      { key: 'shippingExpressNote', label: 'Express Shipping Note (optional)', type: 'text',
+        hint: 'e.g. “1–2 business days”.' },
+      { key: 'paymentCodEnabled', label: 'Cash on Delivery (COD)', type: 'toggle', def: 'true' },
+      { key: 'paymentCodNote', label: 'COD Message', type: 'text', def: 'Pay with cash when your order is delivered.' },
+      { key: 'paymentBankEnabled', label: 'Bank Transfer', type: 'toggle', def: 'false',
+        hint: 'Only shown at checkout when the bank details below are filled in.' },
+      { key: 'paymentBankDetails', label: 'Bank Transfer Details', type: 'textarea',
+        hint: 'Bank name, account title, account number / IBAN. Shown to the customer at checkout and after ordering.' },
+    ],
+  },
+  {
     label: 'Policies',
     fields: [
       { key: 'returnPolicy', label: 'Return Policy', type: 'textarea' },
@@ -79,6 +98,10 @@ export default function StoreSettings() {
         setRows(data);
         const vals: Record<string, string> = {};
         data.forEach((r) => { vals[r.key] = r.value || ''; });
+        // Settings never saved yet show the value the store actually uses.
+        for (const f of SETTING_GROUPS.flatMap((g) => g.fields) as { key: string; def?: string }[]) {
+          if (vals[f.key] === undefined && f.def !== undefined) vals[f.key] = f.def;
+        }
         setValues(vals);
       })
       .catch((e) => setError(e.message))
@@ -147,6 +170,7 @@ export default function StoreSettings() {
               {group.fields.map((field) => (
                 <div key={field.key}>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+                  {'hint' in field && field.hint && <p className="-mt-0.5 mb-1.5 text-xs text-gray-500">{field.hint}</p>}
                   {field.type === 'textarea' ? (
                     <textarea
                       value={values[field.key] || ''}

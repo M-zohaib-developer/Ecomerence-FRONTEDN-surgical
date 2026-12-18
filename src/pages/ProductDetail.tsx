@@ -8,6 +8,7 @@ import {
 import { api } from '@/lib/api';
 import { useProduct, useProducts } from '@/lib/useProducts';
 import { formatPrice } from '@/lib/format';
+import { useStoreSettings } from '@/contexts/StoreSettingsContext';
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useWishlist } from '@/contexts/WishlistContext';
@@ -15,6 +16,8 @@ import { recordRecentlyViewed } from '@/lib/useRecentlyViewed';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import ProductCard from '@/components/ProductCard';
+import { isSoldOut, soldOutLast, stockStatus } from '@/lib/stock';
+import { useCatalog, categoryHref, collectionHref } from '@/lib/useCatalog';
 
 /* ─── Types ─────────────────────────────────────────────────────── */
 interface ReviewRow {
@@ -34,12 +37,15 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 /* ─── Main component ─────────────────────────────────────────────── */
 export default function ProductDetail() {
   const { slug }            = useParams<{ slug: string }>();
+  const { settings: storeSettings } = useStoreSettings();
+  const freeShipFrom = storeSettings.freeShippingThreshold;
   const { product, loading } = useProduct(slug);
   const { products }        = useProducts();
   const { addToCart }       = useCart();
   const { has, toggle }     = useWishlist();
   const { toast }           = useToast();
   const reduced             = useReducedMotion();
+  const { categories, collections } = useCatalog();
 
   const [imgIndex, setImgIndex]         = useState(0);
   const [variant, setVariant]           = useState(VARIANTS[0]);
@@ -131,7 +137,7 @@ export default function ProductDetail() {
   /* ── Derived ── */
   const related = useMemo(
     () => product
-      ? products.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 4)
+      ? soldOutLast(products.filter((p) => p.id !== product.id && p.category === product.category)).slice(0, 4)
       : [],
     [products, product]
   );
@@ -159,14 +165,15 @@ export default function ProductDetail() {
 
   /* ── Handlers ── */
   const handleAdd = async () => {
-    if (cartState !== 'idle') return;
+    if (cartState !== 'idle' || !product || isSoldOut(product)) return;
     setCartState('adding');
     try {
-      await addToCart(product!, variant, qty);
+      if (!(await addToCart(product, variant, qty))) { setCartState('idle'); return; }   // waiting for sign-in
       setCartState('added');
-      toast(`${product!.name} added to cart`);
-    } catch {
+      toast(`${product.name} added to cart`);
+    } catch (err) {
       setCartState('idle');
+      toast(err instanceof Error && err.message ? err.message : 'Could not add to cart. Please try again.');
     }
   };
 
@@ -208,6 +215,10 @@ export default function ProductDetail() {
 
   const onSale  = product.compare_at_price != null && product.compare_at_price > product.price;
   const images  = product.images.length ? product.images : [''];
+  const soldOut = isSoldOut(product);
+  const status  = stockStatus(product);
+  const categoryItem   = categories.find((c) => c.name === product.category);
+  const collectionItem = collections.find((c) => c.name === product.collection);
 
   return (
     <div ref={pageRef}>
@@ -219,6 +230,17 @@ export default function ProductDetail() {
         <Link to="/" className="hover:text-ink transition-colors">Home</Link>
         <BreadCrumbChevron className="h-3 w-3" />
         <Link to="/shop" className="hover:text-ink transition-colors">Shop</Link>
+        {product.category && (
+          <>
+            <BreadCrumbChevron className="h-3 w-3" />
+            <Link
+              to={categoryItem ? categoryHref(categoryItem) : `/shop?category=${encodeURIComponent(product.category)}`}
+              className="hover:text-ink transition-colors whitespace-nowrap"
+            >
+              {product.category}
+            </Link>
+          </>
+        )}
         <BreadCrumbChevron className="h-3 w-3" />
         <span className="text-ink truncate">{product.name}</span>
       </nav>
@@ -239,11 +261,18 @@ export default function ProductDetail() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
                 transition={{ duration: reduced ? 0 : 0.5, ease: EASE_OUT }}
-                className="aspect-[4/5] w-full object-cover"
+                className={`aspect-[4/5] w-full object-cover ${soldOut ? 'grayscale-[45%] opacity-85' : ''}`}
               />
             </AnimatePresence>
 
-            {onSale && (
+            {soldOut && (
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--rgb-footer))] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest2 text-white shadow-soft">
+                <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--rgb-sale))]" aria-hidden />
+                Sold Out
+              </span>
+            )}
+
+            {!soldOut && onSale && (
               <span className="absolute left-4 top-4 rounded-full bg-accent px-3 py-1 text-[11px] font-medium uppercase tracking-widest2 text-white">
                 Sale
               </span>
@@ -254,14 +283,14 @@ export default function ProductDetail() {
               <>
                 <button
                   onClick={() => setImgIndex((i) => (i - 1 + images.length) % images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-ink shadow-soft transition hover:bg-white hover:scale-105"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-surface/80 backdrop-blur text-ink shadow-soft transition hover:bg-surface hover:scale-105"
                   aria-label="Previous image"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setImgIndex((i) => (i + 1) % images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-white/80 backdrop-blur text-ink shadow-soft transition hover:bg-white hover:scale-105"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-surface/80 backdrop-blur text-ink shadow-soft transition hover:bg-surface hover:scale-105"
                   aria-label="Next image"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -307,7 +336,13 @@ export default function ProductDetail() {
         <div ref={infoRef} className="lg:py-2 flex flex-col gap-0">
 
           {/* Collection / category eyebrow */}
-          <p className="eyebrow text-accent">{product.collection ?? product.category}</p>
+          {collectionItem ? (
+            <Link to={collectionHref(collectionItem)} className="eyebrow text-accent hover:text-accent-hover transition-colors self-start">
+              {product.collection}
+            </Link>
+          ) : (
+            <p className="eyebrow text-accent">{product.collection ?? product.category}</p>
+          )}
 
           {/* Title */}
           <h1 className="mt-2.5 font-display text-[32px] font-medium text-ink leading-[1.1] sm:text-[40px]">
@@ -343,6 +378,29 @@ export default function ProductDetail() {
             )}
           </div>
 
+          {/* Availability */}
+          <p className="mt-3 flex items-center gap-2 text-[13px]" aria-live="polite">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                status === 'sold_out' ? 'bg-[rgb(var(--rgb-sale))]'
+                : status === 'low' ? 'bg-[rgb(var(--rgb-warning))]'
+                : 'bg-[rgb(var(--rgb-success))]'
+              }`}
+              aria-hidden
+            />
+            {status === 'sold_out' ? (
+              <span className="text-ink">
+                <span className="font-semibold">Sold out</span>
+                <span className="text-muted"> — currently unavailable. </span>
+                <Link to="/contact" className="font-medium text-accent hover:underline">Ask about restock</Link>
+              </span>
+            ) : status === 'low' ? (
+              <span className="text-ink"><span className="font-semibold">Only {product.stock} left</span><span className="text-muted"> — order soon</span></span>
+            ) : (
+              <span className="text-ink"><span className="font-semibold">In stock</span><span className="text-muted"> — ready to ship</span></span>
+            )}
+          </p>
+
           {/* Description */}
           <p className="mt-4 leading-relaxed text-[14.5px] text-ink">{product.description}</p>
 
@@ -373,7 +431,7 @@ export default function ProductDetail() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
 
             {/* Quantity selector */}
-            <div className="flex items-center rounded-full border border-line bg-surface">
+            <div className={`flex items-center rounded-full border border-line bg-surface ${soldOut ? 'pointer-events-none opacity-40' : ''}`} aria-disabled={soldOut}>
               <motion.button
                 onClick={() => changeQty(-1)}
                 whileTap={reduced ? {} : { scale: 0.85 }}
@@ -409,8 +467,9 @@ export default function ProductDetail() {
             {/* Add to cart */}
             <button
               onClick={handleAdd}
-              disabled={cartState === 'adding' || product.stock === 0}
-              className="btn-primary flex-1 min-w-[180px] relative overflow-hidden disabled:opacity-70"
+              disabled={cartState === 'adding' || soldOut}
+              aria-disabled={soldOut}
+              className={`btn-primary flex-1 min-w-[180px] relative overflow-hidden disabled:opacity-70 ${soldOut ? 'cursor-not-allowed !bg-surface-deep !text-muted !shadow-none' : ''}`}
             >
               <AnimatePresence mode="wait" initial={false}>
                 {cartState === 'adding' && (
@@ -446,7 +505,7 @@ export default function ProductDetail() {
                     className="flex items-center justify-center gap-2"
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    {product.stock === 0
+                    {soldOut
                       ? 'Sold Out'
                       : `Add to Cart — ${formatPrice(product.price * qty)}`}
                   </motion.span>
@@ -489,7 +548,7 @@ export default function ProductDetail() {
           {/* Delivery promises */}
           <div className="mt-5 grid gap-2.5 text-[13px] text-muted sm:grid-cols-3">
             <p className="flex items-center gap-2">
-              <Truck       className="h-4 w-4 text-accent shrink-0" /> Free shipping $150+
+              <Truck       className="h-4 w-4 text-accent shrink-0" /> Free shipping {formatPrice(freeShipFrom)}+
             </p>
             <p className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-accent shrink-0" /> 25-year guarantee

@@ -1,3 +1,6 @@
+import { clearApiCache } from './api';
+import { compressFormDataImages } from './imageCompress';
+
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 function authHeaders(): Record<string, string> {
@@ -8,6 +11,8 @@ function authHeaders(): Record<string, string> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // Admin edits change storefront data: drop the storefront's memory cache
+  if (options.method && options.method !== 'GET') clearApiCache();
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: { ...authHeaders(), ...options.headers as Record<string, string> },
@@ -28,7 +33,8 @@ async function jsonRequest<T>(path: string, method: string, body?: unknown): Pro
 }
 
 async function formRequest<T>(path: string, method: string, formData: FormData): Promise<T> {
-  return request<T>(path, { method, body: formData });
+  // Resize/compress images in the browser first: faster uploads, lighter pages
+  return request<T>(path, { method, body: await compressFormDataImages(formData) });
 }
 
 export const adminApi = {
